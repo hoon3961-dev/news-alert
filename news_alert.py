@@ -2677,6 +2677,50 @@ def _chrome() -> str:
     return ""
 
 
+# ───────── 카드 모양 자동 점검(11.29.) ─────────
+# 카드를 그린 크롬에서 직접 재서(겹침·넘침·칸 안 빈 공간) 문제를 돌려준다.
+# 참고: ggplab/claude-playbook card-news의 '브라우저 실측 후 통과해야 PNG' 방식.
+_LINT_JS = r"""<script>(document.fonts?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(function(){
+var W=1080,H=__H__,out=[],T=[];
+function txt(el){for(var n of el.childNodes)if(n.nodeType==3&&n.textContent.trim())return true;return false}
+function name(el){return (el.innerText||'').trim().replace(/\s+/g,' ').slice(0,18)}
+document.querySelectorAll('body *').forEach(function(el){
+ var cs=getComputedStyle(el);if(cs.visibility=='hidden'||cs.display=='none'||el.tagName=='SCRIPT'||el.tagName=='STYLE')return;
+ if(txt(el)){var r=el.getBoundingClientRect();if(r.width>0&&r.height>0){T.push([el,r]);
+  if(r.right>W+1||r.bottom>H+1||r.left<-1)out.push('넘침: '+name(el));
+  var a=el.parentElement;while(a&&a!==document.body){var ac=getComputedStyle(a);
+   if(ac.overflow=='hidden'){var q=a.getBoundingClientRect();if(r.bottom>q.bottom+2||r.right>q.right+2)out.push('잘림: '+name(el));break}a=a.parentElement}}}
+ var bg=cs.backgroundColor,bd=parseFloat(cs.borderTopWidth)||0;
+ if((bg&&bg!='rgba(0, 0, 0, 0)'||bd>0)&&el.children.length<=3&&el.innerText&&el.innerText.trim()){
+  var b=el.getBoundingClientRect();if(b.height>=200&&b.width<W*0.9){var lo=1e9,hi=-1e9;
+   el.querySelectorAll('*').forEach(function(c){if(txt(c)){var q=c.getBoundingClientRect();lo=Math.min(lo,q.top);hi=Math.max(hi,q.bottom)}});
+   if(txt(el)){var rg=document.createRange();rg.selectNodeContents(el);var q=rg.getBoundingClientRect();lo=Math.min(lo,q.top);hi=Math.max(hi,q.bottom)}
+   if(hi>lo&&(hi-lo)<b.height*0.45)out.push('칸 빈 공간: '+name(el)+' (글 '+Math.round(hi-lo)+'/칸 '+Math.round(b.height)+'px)')}}
+});
+for(var i=0;i<T.length;i++)for(var j=i+1;j<T.length;j++){var A=T[i],B=T[j];if(A[0].contains(B[0])||B[0].contains(A[0]))continue;
+ var x=Math.min(A[1].right,B[1].right)-Math.max(A[1].left,B[1].left),y=Math.min(A[1].bottom,B[1].bottom)-Math.max(A[1].top,B[1].top);
+ if(x>6&&y>6)out.push('겹침: '+name(A[0])+' / '+name(B[0]))}
+var d=document.createElement('div');d.id='lint';d.textContent='LINT:'+JSON.stringify(Array.from(new Set(out)).slice(0,8));document.body.appendChild(d)},300)})</script>"""
+
+
+def lint_card(chrome: str, html_path: str, height: int) -> list:
+    """카드 한 장을 크롬으로 열어 모양 문제 목록을 돌려준다(점검 실패는 조용히 빈 목록)."""
+    try:
+        src = open(html_path, encoding="utf-8").read()
+        lp = html_path.replace(".html", "_lint.html")
+        open(lp, "w", encoding="utf-8").write(src.replace("</body>", _LINT_JS.replace("__H__", str(height)) + "</body>") if "</body>" in src else src + _LINT_JS.replace("__H__", str(height)))
+        dom = subprocess.run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
+                              "--force-device-scale-factor=1", f"--window-size=1080,{height}", "--virtual-time-budget=5000",
+                              "--dump-dom", "file://" + os.path.abspath(lp)], capture_output=True, text=True, timeout=90).stdout
+        m = re.search(r"LINT:(\[.*?\])</div>", dom, re.S)
+        return json.loads(html.unescape(m.group(1))) if m else []
+    except Exception:
+        return []
+
+
+LAST_LINT: list = []   # 마지막 render_cards의 점검 결과 [(쪽, 문제)]
+
+
 def render_cards(pages: list, folder: str, height: int = 1350) -> list:
     chrome = _chrome()
     if not chrome:
@@ -2684,6 +2728,7 @@ def render_cards(pages: list, folder: str, height: int = 1350) -> list:
     font = _card_font_css()
     os.makedirs(folder, exist_ok=True)
     paths = []
+    LAST_LINT.clear()
     for n, h in enumerate(pages, 1):
         hp, png = os.path.join(folder, f"card_{n}.html"), os.path.join(folder, f"card_{n}.png")
         open(hp, "w", encoding="utf-8").write(h.replace("<style>", "<style>" + font, 1))
@@ -2694,6 +2739,8 @@ def render_cards(pages: list, folder: str, height: int = 1350) -> list:
         if not os.path.exists(png) or os.path.getsize(png) < 5000:
             raise RuntimeError(f"카드 {n} 이미지 생성 실패")
         paths.append(png)
+        if height == 1080:                          # 정사각 카드만 점검
+            LAST_LINT.extend((n, p) for p in lint_card(chrome, hp, height))
     return paths
 
 
@@ -2854,6 +2901,14 @@ def card_briefing(use: list, label: str, now: dt.datetime, n_art: int, more: int
             else:
                 cap = f"🗂 {label} 카드뉴스 이어서 {pg(k + 1, end)}"
             send_cards(paths[k:end], cap, reply_to)
+    if LAST_LINT:                                   # 모양 문제는 계장님 개인 대화로만 알림(11.29.)
+        try:
+            with to_personal():
+                send_telegram("⚠️ <b>카드 모양 자동 점검</b> (" + label + ")\n" +
+                              "\n".join(f"{n}쪽 · {html.escape(p)}" for n, p in LAST_LINT[:12]), silent=True)
+        except Exception as ex:
+            print("점검 알림 실패:", ex)
+    print("카드 모양 점검:", "문제 없음" if not LAST_LINT else LAST_LINT)
     # 설명란은 1,024자 제한이라 링크가 잘렸음 → 모든 기사 링크를 따로 보냄(4,096자씩 나눔)
     e = html.escape
     blocks = []

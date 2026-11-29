@@ -227,6 +227,9 @@ def preview(path):
         if f.startswith("card_"):
             os.remove(os.path.join(out, f))
     paths = n.render_cards(pages, out, 1080)
+    print("카드 모양 점검:", "문제 없음" if not n.LAST_LINT else "")
+    for k, p_ in n.LAST_LINT:
+        print(f"  {k}쪽 · {p_}")
     try:                                            # 한눈에 보도록 4장씩 한 줄로 모은 그림
         from PIL import Image
         ims = [Image.open(p_).resize((540, 540)) for p_ in paths]
