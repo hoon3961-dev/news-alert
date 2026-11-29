@@ -102,7 +102,7 @@ def toc(date_label: str, pg: str, items: list) -> str:
     k = len(items)
     fs = 30 if k <= 6 else 26 if k <= 8 else 23
     circ = 68 if k <= 6 else 56 if k <= 8 else 48
-    rh = min(118, 760 // max(k, 1))              # 줄 높이 고정 → 사안이 적어도 위에서부터(11.28. 지적: 1건이면 가운데 떠 있었음)
+    rh = min(118, 690 // max(k, 1))              # 줄 높이 고정 → 사안이 적어도 위에서부터(11.28. 지적: 1건이면 가운데 떠 있었음)
     rows = ""
     for i, (tag, hl) in enumerate(items, 1):
         style = (f"background:{B2};color:#fff;border:3px solid {B2}" if i % 2 == 0 else f"background:#fff;color:{DEEP};border:3px solid {DEEP}")

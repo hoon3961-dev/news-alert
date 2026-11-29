@@ -221,7 +221,7 @@ def preview(path):
     import cards_v2
     since = dt.datetime.fromisoformat(d["since"]) if d.get("since") else now - dt.timedelta(hours=14)
     until = min(dt.datetime.fromisoformat(d["cut"]), now) if d.get("cut") else now
-    pages = cards_v2.build(cards, sources, now, d["label"], since, until)
+    pages = cards_v2.build(cards, sources, now, d["label"], since, until, fit=False)   # 실제 발송과 같게(장수 제한 없음)
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "preview")
     for f in os.listdir(out) if os.path.isdir(out) else []:
         if f.startswith("card_"):

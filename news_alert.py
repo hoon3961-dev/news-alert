@@ -2908,6 +2908,8 @@ def _manual_briefing(state: dict, now: dt.datetime, path: str) -> None:
     """Claude가 쓴 원고 파일로 음성·카드 발송(AI 호출 없음).
     파일: {label, cut, paras:[{text, sources:[기사 id]}], cards:[{tag, headline, points, sources}], articles:{id:{title,press,url}}, more, notes}"""
     d = json.load(open(path, encoding="utf-8"))
+    if d.get("test") and d.get("now"):               # 시험: 원고에 적힌 발송 예정 시각으로(표지 날짜 등)
+        now = dt.datetime.fromisoformat(d["now"])
     label = d["label"]
     arts = d["articles"]
     by_url = {r["url"]: r for r in state.get("audio_log", [])}
