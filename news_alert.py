@@ -153,6 +153,8 @@ VERIFY_MODEL = (os.getenv("VERIFY_MODEL") or "").strip() or "claude-sonnet-5-5" 
 # ── 음성 브리핑(중수청 기사만, 평일 아침·오후) ──────────────────
 # AUDIO=off 로 끄기. AUDIO_TIMES: 만드는 시각(쉼표 구분). 직전 브리핑 이후 보낸 중수청 기사를 담음
 AUDIO_ON = (os.getenv("AUDIO") or "on").strip().lower() != "off"
+# 11.29. 사용자: 음성은 아직 고칠 점이 있어 채널에 보내지 않음 → 음성·원고는 계장님 개인 대화로만(카드뉴스는 채널로)
+AUDIO_TO_CHANNEL = (os.getenv("AUDIO_TO_CHANNEL") or "off").strip().lower() == "on"
 AUDIO_TIMES = os.getenv("AUDIO_TIMES") or "07:10,17:00"
 AUDIO_MAX = int(os.getenv("AUDIO_MAX") or "10")          # 한 번에 읽을 최대 사안 수
 AUDIO_VOICE = (os.getenv("AUDIO_VOICE") or "").strip()  # 비우면 기본 목소리
@@ -175,6 +177,14 @@ TG_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 PERSONAL_CHAT = os.getenv("TELEGRAM_CHAT_ID", "")              # 계장님 개인 대화: 시험 발송은 항상 여기로
 SHARE_CHAT = (os.getenv("TELEGRAM_SHARE_CHAT_ID") or "").strip()   # 부서 비공개 채널(11.28.): 있으면 실제 발송은 여기로
 TG_CHAT = SHARE_CHAT or PERSONAL_CHAT
+
+
+class _nullctx:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
 
 
 class to_personal:
@@ -2998,9 +3008,12 @@ def _manual_briefing(state: dict, now: dt.datetime, path: str) -> None:
     else:
         engine = tts_mp3(spoken, fpath)
         mixed = add_bgm(fpath, now)
-        mid = send_audio(mixed, caption, f"{now:%m.%d.} {label} 중수청 브리핑", d.get("audio_format", ""))
-        if (os.getenv("AUDIO_SCRIPT_MSG") or "on").strip().lower() != "off" and not d.get("audio_only"):
-            send_script(script, mid, "📝 <b>음성 원고</b> (눌러서 펼치기 · 문단 번호로 지적해 주세요)\n")
+        with (_nullctx() if AUDIO_TO_CHANNEL else to_personal()):
+            mid = send_audio(mixed, caption, f"{now:%m.%d.} {label} 중수청 브리핑", d.get("audio_format", ""))
+            if (os.getenv("AUDIO_SCRIPT_MSG") or "on").strip().lower() != "off" and not d.get("audio_only"):
+                send_script(script, mid, "📝 <b>음성 원고</b> (눌러서 펼치기 · 문단 번호로 지적해 주세요)\n")
+        if not AUDIO_TO_CHANNEL:
+            mid = None                                   # 채널 카드뉴스가 개인 대화의 음성에 답글로 붙지 않게
         print(f"Claude 원고 음성 발송({label}): 원고 {len(script)}자, {engine}, 형식 {d.get('audio_format') or AUDIO_FORMAT}")
     if CARD_ON and d.get("cards") and not d.get("audio_only"):
         use, cards = [], []
@@ -3117,12 +3130,14 @@ def _audio_briefing(state: dict, now: dt.datetime, label: str) -> None:
                 engine += " + 배경음악(" + BGM_USED[0] + ")"
                 path = mixed
             state["audio_scripts"][-1].append(engine)
-            mid = send_audio(path, caption, f"{now:%m.%d.} {label} 중수청 브리핑")
-            if (os.getenv("AUDIO_SCRIPT_MSG") or "on").strip().lower() != "off":
-                try:
-                    send_script(script, mid, "📝 <b>음성 원고</b> (눌러서 펼치기 · 문단 번호로 지적해 주세요)\n")
-                except Exception as e:
-                    print(f"[원고 발송 오류] {type(e).__name__}: {e}", file=sys.stderr)
+            with (_nullctx() if AUDIO_TO_CHANNEL else to_personal()):
+                mid = send_audio(path, caption, f"{now:%m.%d.} {label} 중수청 브리핑")
+                if (os.getenv("AUDIO_SCRIPT_MSG") or "on").strip().lower() != "off":
+                    try:
+                        send_script(script, mid, "📝 <b>음성 원고</b> (눌러서 펼치기 · 문단 번호로 지적해 주세요)\n")
+                    except Exception as e:
+                        print(f"[원고 발송 오류] {type(e).__name__}: {e}", file=sys.stderr)
+            cmid = mid if AUDIO_TO_CHANNEL else None   # 채널 카드뉴스는 개인 대화 음성에 답글로 붙이지 않음
             try:
                 send_removed(removed, mid, verified)
             except Exception as e:
@@ -3137,15 +3152,16 @@ def _audio_briefing(state: dict, now: dt.datetime, label: str) -> None:
             print(f"음성 브리핑({label}) 발송: {len(recs)}건, 원고 {len(script)}자, {engine}")
             if CARD_ON:
                 try:
-                    card_briefing(use, label, now, len(recs), more, mid, cards, warn, since, now)
+                    card_briefing(use, label, now, len(recs), more, cmid, cards, warn, since, now)
                 except Exception as e:
                     AUDIO_ERR.append(f"카드뉴스: {type(e).__name__}: {str(e)[:200]}")
                     print(f"[카드뉴스 실패] {type(e).__name__}: {e}", file=sys.stderr)
         except Exception as e:                     # 음성 실패 시 원고를 글로 대신 보냄
             print(f"[음성 생성 실패] {type(e).__name__}: {e}", file=sys.stderr)
             msg = head + f"{len(recs)}건 (음성 생성 실패, 원고로 대신 보냅니다)\n\n" + html.escape(script)
-            for i in range(0, len(msg), 3900):
-                send_telegram(msg[i:i + 3900])
+            with (_nullctx() if AUDIO_TO_CHANNEL else to_personal()):
+                for i in range(0, len(msg), 3900):
+                    send_telegram(msg[i:i + 3900])
     if AUDIO_ERR:
         state["audio_errors"] = (state.get("audio_errors", []) + [[now.isoformat()] + AUDIO_ERR[-8:]])[-10:]
     if label != "시험":                            # 시험 발송은 다음 정기 브리핑 범위에 영향 없음
