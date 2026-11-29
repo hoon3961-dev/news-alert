@@ -244,6 +244,32 @@ def preview(path):
         print(f"미리보기 낱장: {out} ({type(e).__name__})")
 
 
+def speak(path):
+    """음성 엔진이 실제로 읽을 글(소리 나는 대로)을 보여 주고, 엉뚱하게 읽힐 수 있는 곳을 짚는다(11.29.)"""
+    import datetime as dt
+    import re
+    import news_alert as n
+    d = json.load(open(path, encoding="utf-8"))
+    now = dt.datetime.fromisoformat(d["now"]) if d.get("now") else dt.datetime.now(n.KST)
+    body = [(k, n._plain(n._fix_facts(p_["text"].strip()), "")) for k, p_ in enumerate(d["paras"], 1)]
+    raw = n._transitions(n.intro_text(d["label"], now), body, n.closing_text(d["label"], now, int(d.get("more") or 0)))
+    spoken = n.speakable(raw, sound=True)
+    risky = [
+        (r"\d+", "숫자가 그대로 남음(엔진이 읽는 방식이 흔들림)"),
+        (r"[A-Za-z]{2,}", "영문이 남음(한글 소리로)"),
+        (r"[·/~→()\[\]%]", "기호가 남음"),
+    ]
+    probs = 0
+    for i, para in enumerate([x for x in spoken.split("\n") if x.strip()], 1):
+        print(f"[{i}] {para}")
+        for pat, why in risky:
+            for m in re.finditer(pat, para):
+                probs += 1
+                print(f"    ⚠ {why}: …{para[max(0, m.start() - 8):m.end() + 8]}…")
+    print(f"\n음성 글 {len(spoken)}자 · 확인할 곳 {probs}개")
+    return probs == 0
+
+
 def publish(path):
     if not check(path):
         sys.exit(1)
@@ -273,6 +299,8 @@ if __name__ == "__main__":
         sys.exit(0 if check(sys.argv[2]) else 1)
     elif cmd == "preview":
         preview(sys.argv[2])
+    elif cmd == "speak":                            # 음성 엔진이 읽을 글과 위험한 곳
+        speak(sys.argv[2])
     elif cmd == "publish":
         publish(sys.argv[2])
     else:

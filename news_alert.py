@@ -1618,7 +1618,10 @@ def read_numbers(text: str) -> str:
         n = int(m.group(1))
         return {6: "유월", 10: "시월"}.get(n, _sino_n(n) + "월")
     text = re.sub(r"(?<![\d.,])(\d{1,2})월(?!\d)", mon, text)
-    unit = r"(여\s?)?(일|년|명|건|껀|퍼센트|개월|차|호|조|억|만|원|곳|개 ?기관|세|층)"
+    nat = {1: "한", 2: "두", 3: "세", 4: "네", 5: "다섯", 6: "여섯", 7: "일곱", 8: "여덟", 9: "아홉", 10: "열"}
+    text = re.sub(r"(?<![\d.,])(\d{1,2})\s?(가지|개|곳|군데)(?![가-힣]*월)",
+                  lambda m: (nat.get(int(m.group(1))) or _sino_n(int(m.group(1)))) + " " + m.group(2), text)   # 1가지 → 한 가지
+    unit = r"(여\s?)?(일|년|명|건|껀|퍼센트|개월|차|호|조|억|만|원|세|층)"
     def num(m):
         return _sino_n(int(m.group(1))) + ("여 " if m.group(2) else "") + m.group(3)
     return re.sub(r"(?<![\d.,])(\d{1,4})" + unit, num, text)
