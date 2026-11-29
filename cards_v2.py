@@ -314,8 +314,14 @@ def v_waffle(d):
 RENDER = dict(ratio=v_ratio, hbar=v_hbar, vs=v_vs, timeline=v_timeline, flow=v_flow, route=v_route,
               tree=v_tree, grid=v_grid, quote=v_quote, waffle=v_waffle)
 FIT = {"ratio", "hbar", "flow", "route", "quote"}
-_FIT_JS = ("<script>(function(){var f=document.getElementById('fit'),i=document.getElementById('inner'),z=1;"
-           "while(z<1.45){i.style.zoom=z+0.03;if(i.scrollHeight*(z+0.03)>f.clientHeight*0.97||i.scrollWidth>f.clientWidth+2){i.style.zoom=z;break}z+=0.03}})()</script>")
+# 그림을 칸에 맞게 키우기. 크롬 버전마다 CSS zoom 계산이 달라(11.29. 텔레그램 카드에서 글자 겹침)
+# zoom 대신 transform으로 키우고, 글꼴을 다 받은 뒤(fonts.ready) offsetHeight로 잰다.
+_FIT_JS = ("<script>(document.fonts?document.fonts.ready:Promise.resolve()).then(function(){var f=document.getElementById('fit'),i=document.getElementById('inner');"
+           "var fw=f.clientWidth,fh=f.clientHeight,z=1.45;i.style.transformOrigin='0 0';"
+           "for(;z>0.7;z-=0.03){i.style.width=(fw/z)+'px';"
+           "if(i.offsetHeight*z<=fh*0.97&&i.scrollWidth<=i.clientWidth+2)break}"
+           "i.style.transform='scale('+z+')';i.style.marginTop=Math.max(0,(fh-i.offsetHeight*z)/2)+'px';"
+           "i.style.marginBottom=(-i.offsetHeight*(1-z))+'px'})</script>")
 
 
 def viz_card(date_label: str, pg: str, no: int, c: dict, src: str) -> str:
@@ -323,7 +329,7 @@ def viz_card(date_label: str, pg: str, no: int, c: dict, src: str) -> str:
     typ = v.get("type")
     body = RENDER[typ](v.get("data") or {})
     if typ in FIT:
-        body = (f"<div id='fit' style='flex:1;min-height:0;margin-top:22px;display:flex;flex-direction:column;justify-content:center'>"
+        body = (f"<div id='fit' style='flex:1;min-height:0;margin-top:22px;overflow:hidden'>"
                 f"<div id='inner'>{body}</div></div>" + _FIT_JS)
     else:
         body = f"<div style='flex:1;min-height:0;margin-top:24px;display:flex;flex-direction:column'>{body}</div>"
