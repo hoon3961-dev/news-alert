@@ -93,7 +93,7 @@ def cover(day: str, label: str, period: tuple) -> str:
         f"<span style='font-size:77px;letter-spacing:-2px'>{t(d)}<span style='font-size:.84em'>({t(wd)})</span></span><br>언론보도<br>{t(label)} 브리핑</h1>"
         f"<div style='margin-top:40px;font-size:26px;font-weight:700;line-height:1.6;color:{ACC}'>"
         f"<span style='margin-left:-.45em'>〈보도기간〉</span><br>{t(period[0])} 부터<br>{t(period[1])} 까지</div></div>"
-        f"<div style='position:relative;margin-top:auto;max-width:540px;font-size:22px;line-height:1.5;color:{ACC}'>중수청 공식 자료가 아니며,<br>언론보도를 개인적으로 모아 요약한 참고 자료입니다</div></div>")
+        f"<div style='position:relative;margin-top:auto;max-width:560px;font-size:22px;line-height:1.5;color:{ACC}'>중수청 공식 자료가 아니며, 언론보도를 개인적으로<br>모아 요약한 것으로 사실관계가 확인되지 않은<br>내용이 포함될 수 있습니다.</div></div>")
 
 
 # ───────── 목차 ─────────
@@ -363,8 +363,8 @@ def closing(pg: str) -> str:
         "<div style='width:96px;height:96px;border-radius:28px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center'>"
         "<svg width='52' height='52' viewBox='0 0 64 64' fill='none' stroke='#FFFFFF' stroke-width='5' stroke-linecap='round'><path d='M27 37a10 10 0 0 0 14 0l9-9a10 10 0 0 0-14-14l-3 3'/><path d='M37 27a10 10 0 0 0-14 0l-9 9a10 10 0 0 0 14 14l3-3'/></svg></div>"
         f"<h1 style='margin-top:40px;font-size:76px;font-weight:900;line-height:1.3'>기사 원문은<br>텔레그램 메시지의<br><span style='color:{ACC}'>링크</span>에서 확인하세요</h1>"
-        f"<div style='margin-top:40px;padding-top:30px;border-top:2px solid rgba(255,255,255,.3);font-size:28px;line-height:1.7;color:{ACC}'>언론 보도를 요약한 것으로 사실관계가 확인되지 않은<br>내용이 포함될 수 있습니다.</div></div>"
-        f"<div style='position:relative;font-size:22px;color:{ACC}'>중대범죄수사청 관련 언론보도를 요약한 자료입니다</div></div>")
+        f"<div style='margin-top:40px;padding-top:30px;border-top:2px solid rgba(255,255,255,.3);font-size:28px;line-height:1.7;color:{ACC}'>중수청 공식 자료가 아니며, 언론보도를 개인적으로 모아<br>요약한 것으로 사실관계가 확인되지 않은 내용이<br>포함될 수 있습니다.</div></div>"
+        "</div>")   # 맨 아래 줄은 11.29. 삭제(가운데 문구와 겹침)
 
 
 # ───────── 전체 묶음 ─────────
