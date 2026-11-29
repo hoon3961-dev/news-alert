@@ -243,9 +243,9 @@ def v_route(d):
     rows = ""
     for r in d.get("rows", []):
         warn = r.get("warn")
-        rows += (f"<div style='display:grid;grid-template-columns:1fr 54px 1fr;align-items:center;gap:8px'>"
+        rows += (f"<div style='display:grid;grid-template-columns:1fr 54px 1fr;align-items:start;gap:8px'>"
                  f"<div style='background:{PALE};border-radius:16px;padding:14px 18px;font-size:24px;font-weight:700;line-height:1.35'>{t(r.get('from'))}</div>"
-                 f"<div style='text-align:center;color:{B2};font-size:30px;font-weight:900'>→</div>"
+                 f"<div style='padding-top:10px;text-align:center;color:{B2};font-size:30px;font-weight:900'>→</div>"
                  f"<div style='background:{'#FDE7E0' if warn else B2};color:{WARN if warn else '#fff'};border-radius:16px;padding:14px 18px;font-size:24px;font-weight:700;line-height:1.35'>{t(r.get('to'))}</div></div>")
     hd = (f"<div style='display:grid;grid-template-columns:1fr 54px 1fr;gap:8px;font-size:21px;font-weight:700;color:{SUB};margin-bottom:4px'>"
           f"<span>{t(d.get('left'))}</span><span></span><span>{t(d.get('right'))}</span></div>")
@@ -256,7 +256,7 @@ def v_tree(d):
     kids = d.get("kids", [])
     n = max(len(kids), 1)
     kid = "".join(f"<div style='flex:1;display:flex;flex-direction:column;align-items:center'><div style='width:4px;height:30px;background:{B2}'></div>"
-                  f"<div style='width:100%;background:{PALE};border-radius:20px;padding:18px 14px;text-align:center;flex:1;display:flex;flex-direction:column;justify-content:center'>"
+                  f"<div style='width:100%;background:{PALE};border-radius:20px;padding:18px 14px;text-align:center;flex:1;display:flex;flex-direction:column;justify-content:flex-start;text-wrap:wrap'>"
                   f"<div style='font-size:{30 if n <= 3 else 26}px;font-weight:900;color:{B2};line-height:1.3'>{t(k.get('name'))}</div>"
                   f"<div style='margin-top:8px;font-size:{25 if n <= 3 else 22}px;line-height:1.45;color:{TXT}'>{t(k.get('text'))}</div></div></div>" for k in kids)
     bar = f"<div style='height:4px;background:{B2};margin:0 calc(100%/{2 * n})'></div>" if n > 1 else ""
@@ -266,18 +266,28 @@ def v_tree(d):
             f"<div style='align-self:center;width:4px;height:26px;background:{B2}'></div>{bar}<div style='display:flex;gap:16px;flex:1'>{kid}</div>" + _note(d, "16px"))
 
 
+def _grid_rows(cells):
+    return 2 <= len(cells) <= 4 and all(c.get('text') and not c.get('big') for c in cells)
+
+
 def v_grid(d):
     cells = d.get("cells", [])
     cols = int(d.get("cols") or (3 if len(cells) in (3, 6, 9) else 2))
     many = len(cells) > 4
+    if _grid_rows(cells):   # 숫자 없는 짧은 항목 2~4개: 가로 칸 대신 위에서부터 줄로(11.29. 가로 칸은 위아래 공백이 큼)
+        tw = max(len(str(c.get('title') or '')) for c in cells) * 29 + 6   # 제목 칸은 가장 긴 제목만큼
+        out = "".join(f"<div style='display:grid;grid-template-columns:{tw}px 1fr;gap:26px;align-items:start;background:{B2 if c.get('hl') else PALE};color:{'#fff' if c.get('hl') else DEEP};border-radius:20px;padding:22px 28px'>"
+                      f"<div style='font-size:29px;font-weight:900;line-height:1.4'>{t(c.get('title'))}</div>"
+                      f"<div style='font-size:27px;line-height:1.45;text-wrap:wrap'>{t(c.get('text'))}</div></div>" for c in cells)
+        return f"<div style='display:flex;flex-direction:column;gap:14px'>{out}</div>" + _note(d, "14px")
     out = ""
     for c in cells:
         hl = bool(c.get("hl"))
-        out += (f"<div style='background:{B2 if hl else PALE};color:{'#fff' if hl else DEEP};border-radius:22px;padding:22px 26px;display:flex;flex-direction:column;justify-content:center'>"
+        out += (f"<div style='background:{B2 if hl else PALE};color:{'#fff' if hl else DEEP};border-radius:22px;padding:22px 26px;text-wrap:wrap'>"
                 f"<div style='font-size:{27 if many else 32}px;font-weight:900;line-height:1.3'>{t(c.get('title'))}</div>"
                 + (f"<div style='margin-top:6px'>{_num(c['big'], c.get('unit', ''), 72 if many else 84, '#fff' if hl else B2)}</div>" if c.get("big") else "")
                 + (f"<div style='margin-top:8px;font-size:{24 if many else 27}px;line-height:1.45;opacity:.92'>{t(c.get('text'))}</div>" if c.get("text") else "") + "</div>")
-    return f"<div style='flex:1;display:grid;grid-template-columns:repeat({cols},minmax(0,1fr));gap:16px'>{out}</div>" + _note(d, "14px")
+    return f"<div style='display:grid;grid-template-columns:repeat({cols},minmax(0,1fr));gap:16px;align-items:stretch'>{out}</div>" + _note(d, "14px")
 
 
 def v_quote(d):
@@ -317,7 +327,7 @@ FIT = {"ratio", "hbar", "flow", "route", "quote"}
 # 그림을 칸에 맞게 키우기. 크롬 버전마다 CSS zoom 계산이 달라(11.29. 텔레그램 카드에서 글자 겹침)
 # zoom 대신 transform으로 키우고, 글꼴을 다 받은 뒤(fonts.ready) offsetHeight로 잰다.
 _FIT_JS = ("<script>(document.fonts?document.fonts.ready:Promise.resolve()).then(function(){var f=document.getElementById('fit'),i=document.getElementById('inner');"
-           "var fw=f.clientWidth,fh=f.clientHeight,z=1.45;i.style.transformOrigin='0 0';"
+           "var fw=f.clientWidth,fh=f.clientHeight,z=+(f.dataset.max||1.45);i.style.transformOrigin='0 0';"
            "for(;z>0.7;z-=0.03){i.style.width=(fw/z)+'px';"
            "if(i.offsetHeight*z<=fh*0.97&&i.scrollWidth<=i.clientWidth+2)break}"
            "i.style.transform='scale('+z+')';i.style.marginTop=Math.max(0,(fh-i.offsetHeight*z)/2)+'px';"
@@ -329,7 +339,7 @@ def viz_card(date_label: str, pg: str, no: int, c: dict, src: str) -> str:
     typ = v.get("type")
     body = RENDER[typ](v.get("data") or {})
     if typ in FIT:
-        body = (f"<div id='fit' style='flex:1;min-height:0;margin-top:22px;overflow:hidden'>"
+        body = (f"<div id='fit' data-max='{1.45 if typ != "grid" or _grid_rows((v.get("data") or {}).get("cells", [])) else FIT_MAX["grid"]}' style='flex:1;min-height:0;margin-top:22px;overflow:hidden'>"
                 f"<div id='inner'>{body}</div></div>" + _FIT_JS)
     else:
         body = f"<div style='flex:1;min-height:0;margin-top:24px;display:flex;flex-direction:column'>{body}</div>"
@@ -429,9 +439,9 @@ def v_table(d):
             f"<div style='background:{PALE};color:{DEEP};border-radius:16px;padding:14px;text-align:center;font-size:30px;font-weight:900'>{t(a)}</div>"
             f"<div style='background:{B2};color:#fff;border-radius:16px;padding:14px;text-align:center;font-size:30px;font-weight:900'>{t(b)}</div></div>")
     rows = "".join(f"<div style='display:grid;grid-template-columns:170px 1fr 1fr;gap:10px;align-items:stretch'>"
-                   f"<div style='display:flex;align-items:center;font-size:25px;font-weight:900;color:{B2}'>{t(r.get('item'))}</div>"
-                   f"<div style='border:2px solid {LINE};border-radius:16px;padding:16px 18px;font-size:26px;line-height:1.45;text-wrap:balance;display:flex;align-items:center'>{t(r.get('a'))}</div>"
-                   f"<div style='border:2px solid {B2};border-radius:16px;padding:16px 18px;font-size:26px;line-height:1.45;text-wrap:balance;display:flex;align-items:center'>{t(r.get('b'))}</div></div>"
+                   f"<div style='padding-top:18px;font-size:25px;font-weight:900;line-height:1.45;color:{B2}'>{t(r.get('item'))}</div>"
+                   f"<div style='border:2px solid {LINE};border-radius:16px;padding:16px 18px;font-size:26px;line-height:1.45;text-wrap:wrap'>{t(r.get('a'))}</div>"
+                   f"<div style='border:2px solid {B2};border-radius:16px;padding:16px 18px;font-size:26px;line-height:1.45;text-wrap:wrap'>{t(r.get('b'))}</div></div>"
                    for r in d.get("rows", []))
     return head + f"<div style='margin-top:12px;display:flex;flex-direction:column;gap:12px'>{rows}</div>" + _note(d)
 
@@ -509,7 +519,9 @@ def v_stance(d):
 
 RENDER.update(law=v_law, table=v_table, profile=v_profile, map=v_map, change=v_change, stance=v_stance)
 KIND.update(law="법 조항", table="비교표", profile="인물", map="지도", change="변화", stance="입장")
-FIT.update({"law", "table", "profile", "change", "stance"})
+FIT.update({"law", "table", "profile", "change", "stance", "grid"})
+# 칸 나열은 많이 키우면 칸이 좁아져 글자가 잘게 꺾임(11.29.)
+FIT_MAX = {"grid": 1.25}
 VIZ_TYPES = tuple(RENDER)
 
 
