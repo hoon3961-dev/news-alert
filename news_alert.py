@@ -1592,6 +1592,39 @@ def tidy_summary(t: str) -> str:
     return " ".join(lines)
 
 
+_DIG = "영일이삼사오육칠팔구"
+
+
+def _sino_n(n: int) -> str:
+    """정수를 한자어 수로(29 → 이십구, 100 → 백, 2026 → 이천이십육)"""
+    if n == 0:
+        return "영"
+    out = ""
+    for big, name in ((10 ** 12, "조"), (10 ** 8, "억"), (10 ** 4, "만")):
+        if n >= big:
+            q, n = divmod(n, big)
+            out += ("" if q == 1 and name == "만" else _sino_n(q)) + name
+    for unit, name in ((1000, "천"), (100, "백"), (10, "십")):
+        if n >= unit:
+            q, n = divmod(n, unit)
+            out += ("" if q == 1 else _DIG[q]) + name
+    return out + (_DIG[n] if n else "")
+
+
+def read_numbers(text: str) -> str:
+    """음성용: 날짜·인원·건수 숫자를 한글로 풀어 엔진이 엉뚱하게 읽지 않게(11.29. 사용자: 날짜·'10여명' 발음 이상)
+    한자어로 읽는 단위만 바꾼다(시간·번·살처럼 고유어로 읽는 단위는 그대로)."""
+    def mon(m):
+        n = int(m.group(1))
+        return {6: "유월", 10: "시월"}.get(n, _sino_n(n) + "월")
+    text = re.sub(r"(?<![\d.,])(\d{1,2})월(?!\d)", mon, text)
+    unit = r"(여\s?)?(일|년|명|건|껀|퍼센트|개월|차|호|조|억|만|원|곳|개 ?기관|세|층)"
+    def num(m):
+        return _sino_n(int(m.group(1))) + ("여 " if m.group(2) else "") + m.group(3)
+    return re.sub(r"(?<![\d.,])(\d{1,4})" + unit, num, text)
+
+
+
 def speakable(text: str, sound: bool = False) -> str:
     text = pronounce(polite(text), sound)
     text = re.sub(r"(?m)^\s*(#+|[-*•]|\d+[.)])\s+", "", text).replace("**", "")
@@ -1599,6 +1632,8 @@ def speakable(text: str, sound: bool = False) -> str:
     text = re.sub(r"[\"“”‘’'「」『』]", "", text)                 # 따옴표는 붙여서('이드러그'도 → 이드러그도)
     text = re.sub(r"[\[\]【】〈〉<>]", " ", text)
     text = re.sub(r"(?<!\d)·|·(?!\d)", " ", text).replace("→", ", ").replace("…", ", ")
+    if sound:
+        text = read_numbers(text)
     return re.sub(r"[ \t]+", " ", text).strip()
 
 
