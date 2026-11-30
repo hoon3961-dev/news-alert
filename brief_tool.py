@@ -151,7 +151,7 @@ def check(path):
                 probs.append(f"원고 {k}문단: 문장이 김({len(sent)}자) | {sent[:40]}")
     import cards_v2
     cs = d.get("cards", [])
-    n_pg = 3 + sum(2 if (c.get("viz") or {}).get("type") in cards_v2.RENDER else 1 for c in cs)
+    n_pg = 3 + sum(1 + len(cards_v2.viz_list(c)) for c in cs)
     if len(cs) > n.CARD_MAX:
         probs.append(f"카드: 사안은 {n.CARD_MAX}개까지(지금 {len(cs)}개)")
     for k, c in enumerate(cs, 1):
@@ -172,8 +172,7 @@ def check(path):
         st = c.get("stat") or {}
         if st:
             texts += [str(st.get("big", "")) + str(st.get("unit", "")), st.get("desc", "")]
-        v = c.get("viz") or {}
-        if v:
+        for v in ([c.get("viz")] if c.get("viz") else []) + list(c.get("more_viz") or []):
             if not v.get("lead"):
                 probs.append(f"카드 {k}: 시각화 장에 그림 위 한 문장(viz.lead)이 없음")
             elif len(v["lead"]) > 70:

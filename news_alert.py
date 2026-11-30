@@ -2998,6 +2998,8 @@ def card_fields(c: dict) -> dict:
         out["stat"] = c["stat"]
     if (c.get("viz") or {}).get("type"):
         out["viz"] = c["viz"]
+    if c.get("more_viz"):
+        out["more_viz"] = [v for v in c["more_viz"] if (v or {}).get("type")]
     return out
 
 

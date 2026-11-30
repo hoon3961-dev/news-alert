@@ -334,8 +334,13 @@ _FIT_JS = ("<script>(document.fonts?document.fonts.ready:Promise.resolve()).then
            "i.style.marginBottom=(-i.offsetHeight*(1-z))+'px'})</script>")
 
 
-def viz_card(date_label: str, pg: str, no: int, c: dict, src: str) -> str:
-    v = c["viz"]
+def viz_list(c: dict) -> list:
+    """카드 한 개의 시각화 목록: viz 1개 + more_viz(12.01. 예외로 한 사안에 시각화를 여러 장 붙일 때)"""
+    return [v for v in [c.get("viz")] + list(c.get("more_viz") or []) if (v or {}).get("type") in RENDER]
+
+
+def viz_card(date_label: str, pg: str, no: int, c: dict, src: str, v: dict = None) -> str:
+    v = v or c["viz"]
     typ = v.get("type")
     body = RENDER[typ](v.get("data") or {})
     if typ in FIT:
@@ -374,13 +379,14 @@ ALBUM_MAX = 10   # 텔레그램 앨범 한 번에 10장 → 넘으면 '이어서
 def fit_album(cards: list) -> list:
     """표지·목차·마무리 포함 ALBUM_MAX장 안에 들도록, 뒤 사안의 시각화 장부터 뺌(글 카드·마무리 안내는 유지)"""
     cards = [dict(c) for c in cards]
-    total = lambda: 3 + sum(2 if (c.get("viz") or {}).get("type") in RENDER else 1 for c in cards)
+    total = lambda: 3 + sum(1 + len(viz_list(c)) for c in cards)
     for c in reversed(cards):
         if total() <= ALBUM_MAX:
             break
-        if (c.get("viz") or {}).get("type") in RENDER:
+        if viz_list(c):
             print(f"카드 10장 맞춤: '{c.get('headline', '')}' 시각화 장 뺌")
-            c.pop("viz")
+            c.pop("viz", None)
+            c.pop("more_viz", None)
     return cards
 def build(cards: list, sources: list, now, label: str, since, until, fit: bool = True) -> list:
     """cards: 사안 카드 목록, sources: 사안별 출처 문구. 반환: 페이지 HTML 목록(표지·목차·사안·마무리)"""
@@ -388,16 +394,16 @@ def build(cards: list, sources: list, now, label: str, since, until, fit: bool =
     period = (f"{since:%Y. %m. %d.}({WD[since.weekday()]}) {since:%H:%M}", f"{until:%Y. %m. %d.}({WD[until.weekday()]}) {until:%H:%M}")
     if fit:
         cards = fit_album(cards)
-    n_pages = 3 + sum(2 if (c.get("viz") or {}).get("type") in RENDER else 1 for c in cards)
+    n_pages = 3 + sum(1 + len(viz_list(c)) for c in cards)
     pages = [cover((f"{now:%m.%d.}", WD[now.weekday()]), label, period),
              toc(date_label, f"2 / {n_pages}", [(c.get("tag", "기타"), c["headline"]) for c in cards])]
     k = 2
     for i, (c, s) in enumerate(zip(cards, sources), 1):
         k += 1
         pages.append(text_card(date_label, f"{k} / {n_pages}", i, c, s))
-        if (c.get("viz") or {}).get("type") in RENDER:
+        for v in viz_list(c):
             k += 1
-            pages.append(viz_card(date_label, f"{k} / {n_pages}", i, c, s))
+            pages.append(viz_card(date_label, f"{k} / {n_pages}", i, c, s, v))
     pages.append(closing(f"{n_pages} / {n_pages}"))
     return pages
 
