@@ -176,5 +176,13 @@ check("숫자: 11월26일(띄어쓰기 없음)", "십일월이십육일" in n.sp
 check("숫자: 분기·부장은 건드리지 않음", "분기별" in n.speakable("분기별", sound=True) and "부장" in n.speakable("부장", sound=True))
 check("숫자: 10시30분(붙여 씀)", "열 시 삼십 분" in n.speakable("10시30분", sound=True))
 check("숫자: 5천만원 → 오천만원", "오천만원" in n.speakable("5천만원", sound=True))
+# 12.01. 3단계 대본 시험(11/3 주): 개 고유어 확장·조문 번호·실
+check("숫자: 12개 → 열두 개", "열두 개" in n.speakable("수사 대상을 12개로", sound=True))
+check("숫자: 20곳 → 스무 곳", "스무 곳" in n.speakable("20곳에서", sound=True))
+check("숫자: 제245조의13 제3항", "이백사십오조의 십삼 제삼 항" in n.speakable("제245조의13 제3항은", sound=True))
+check("숫자: 79실 → 칠십구 실", "칠십구 실" in n.speakable("접견실 79실을", sound=True))
+check("숫자: 7개사·27개교·5개국어는 한자어", all(x in n.speakable(y, sound=True) for x, y in (("칠 개사", "7개사를"), ("이십칠 개교", "27개교"), ("오 개국어", "5개국어"))))
+check("숫자: 3개월은 그대로 한자어", "삼개월" in n.speakable("3개월", sound=True))
+check("숫자: 실장·항공은 건드리지 않음", "실장" in n.speakable("실장", sound=True) and "항공" in n.speakable("항공", sound=True))
 print(f"\n{'모두 통과' if not FAILS else '실패 ' + str(len(FAILS)) + '건: ' + ', '.join(FAILS)}")
 sys.exit(1 if FAILS else 0)
