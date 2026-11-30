@@ -165,5 +165,14 @@ check("발음: 5급은 오급", "오급" in n.speakable("변호사는 5급에 �
 check("발음 점검: 새 변환 목록에 민법→민뻡", "민법→민뻡" in n.sound_changes("민법 개정"))
 check("발음 점검: 검토된 변환은 목록에 있음", "영장→영짱" in n.sound_reviewed())
 check("발음 점검: 자격은 변환 없음", not any(k.startswith("자격") for k in n.sound_changes("변호사 자격 취득")))
+
+# 12.01. 4주치 전수 점검 2단계: 숫자 단위 읽기 확정
+check("숫자: 10시 30분 → 열 시 삼십 분", "열 시 삼십 분" in n.speakable("오전 10시 30분", sound=True))
+check("숫자: 4시간 → 네 시간", "네 시간" in n.speakable("4시간 동안", sound=True))
+check("숫자: 20대 → 이십 대", "이십 대" in n.speakable("20대 남성", sound=True))
+check("숫자: 1심 → 일 심", "일 심" in n.speakable("1심에서", sound=True))
+check("숫자: 2026학년도", "이천이십육 학년도" in n.speakable("2026학년도", sound=True))
+check("숫자: 11월26일(띄어쓰기 없음)", "십일월이십육일" in n.speakable("11월26일", sound=True))
+check("숫자: 분기·부장은 건드리지 않음", "분기별" in n.speakable("분기별", sound=True) and "부장" in n.speakable("부장", sound=True))
 print(f"\n{'모두 통과' if not FAILS else '실패 ' + str(len(FAILS)) + '건: ' + ', '.join(FAILS)}")
 sys.exit(1 if FAILS else 0)
