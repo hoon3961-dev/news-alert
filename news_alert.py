@@ -3322,12 +3322,12 @@ def main() -> int:
         if page:
             # 링크 글줄은 빼고 미리보기 카드(누르면 바로 열림)만 붙임(11.27. 사용자: 링크와 버튼이 겹침)
             send_telegram(f"📚 <b>공소청·형사사법 모음</b> {since}~{now:%H:%M} · {len(items)}건\n"
-                          "아래 카드를 누르면 요약과 기사 링크가 열립니다.", silent=True, preview_url=page)
+                          "아래 카드를 누르면 요약과 기사 링크가 열립니다.", silent=False, preview_url=page)   # 11.30. 알림 소리 켬(못 받은 줄 아는 구독자 있음)
         else:
             msgs = (format_list(items, now, head) if DIGEST_STYLE == "list" else
                     format_messages(items, now, head, collapse=(DIGEST_STYLE == "fold")))
             for msg in msgs:
-                send_telegram(msg, silent=True)        # 알림 소리 없이(중수청 기사만 울리게)
+                send_telegram(msg, silent=False)       # 11.30. 모음도 알림 소리 켬
         print(f"공소청·형사사법 {len(items)}건 모음 발송")
         state["pending"] = []
         state["last_digest"] = now.isoformat()
