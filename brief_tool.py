@@ -277,12 +277,21 @@ def speak(path):
                 chg[f"{w}→{out}"] += 1
     if chg:
         print("\n소리 표기로 바뀐 말(표준 발음과 맞는지 대조): " + ", ".join(f"{k}" + (f"×{v}" if v > 1 else "") for k, v in chg.items()))
+    rv = set(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sound_reviewed.json"), encoding="utf-8")))
+    for k in chg:
+        if k not in rv:
+            probs += 1
+            print(f"    ⚠ 검토 안 된 소리 변환: {k} — 표준 발음과 맞으면 sound_reviewed.json에 추가, 아니면 news_alert._SOUND 규칙을 고칠 것")
     print(f"\n음성 글 {len(spoken)}자 · 확인할 곳 {probs}개")
     return probs == 0
 
 
 def publish(path):
     if not check(path):
+        sys.exit(1)
+    print("\n── 음성으로 읽힐 글 점검(12.01. 사용자 지시: 발송 전에 반드시) ──")
+    if not speak(path):
+        print("음성 글에 확인할 곳이 있어 발송을 중단합니다. 위 ⚠를 고친 뒤 다시 publish 하세요.")
         sys.exit(1)
     root = os.path.dirname(os.path.abspath(__file__))
     rel = os.path.relpath(os.path.abspath(path), root)
