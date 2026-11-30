@@ -3298,7 +3298,8 @@ def main() -> int:
                               f"시험 견본 · {now.month}월 {now.day}일 기사 {len(items)}건")
         with to_personal():
             send_telegram(f"🧪 <b>시험 · 공소청·형사사법 모음</b> 견본 {len(items)}건\n"
-                          "아래 카드를 누르면 요약과 기사 링크가 열립니다.", silent=True, preview_url=page)
+                          f"👉 <a href=\"{html.escape(page, quote=True)}\">모음 펼쳐 보기</a> (요약과 기사 링크)",
+                          silent=True, preview_url=page)
         print(f"모음 시험 견본 발송: {len(items)}건")
     if state["pending"] and due:
         items = []
