@@ -153,5 +153,12 @@ check("모음: 제목 끝 언론사 꼬리 떼기", n.clean_title("중수청, �
 check("모음: 요약 안내문·송고 지우기", "송고" not in n.clean_summary("후보 재산 신고 전체 내용을 이해하기 위해서는 기사 본문과 함께 읽어야 합니다. 송고…"))
 check("모음: 바이라인 지우기", "기자]" not in n.clean_summary("[헤럴드경제=최의종 기자] 내란 특수본이 다음 달 출범한다."))
 check("언론사: 영문 표기 Chosunbiz → 조선비즈", n.press_name("Chosunbiz") == "조선비즈")
+
+# 12.01. 자격 발음, 직급 숫자
+check("발음: 자격은 된소리 아님", "자격" in n.speakable("변호사 자격 취득 후", sound=True) and "자껵" not in n.speakable("변호사 자격 취득 후", sound=True))
+check("발음: 합격은 합껵", "합껵" in n.speakable("최종 합격자", sound=True))
+check("발음: 4·5급은 사 오급", "사 오급" in n.speakable("4·5급 200명", sound=True))
+check("발음: 6·7급은 육 칠급", "육 칠급" in n.speakable("6·7급 수사관", sound=True))
+check("발음: 5급은 오급", "오급" in n.speakable("변호사는 5급에 지원", sound=True))
 print(f"\n{'모두 통과' if not FAILS else '실패 ' + str(len(FAILS)) + '건: ' + ', '.join(FAILS)}")
 sys.exit(1 if FAILS else 0)
