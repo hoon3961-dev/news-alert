@@ -174,5 +174,7 @@ check("숫자: 1심 → 일 심", "일 심" in n.speakable("1심에서", sound=T
 check("숫자: 2026학년도", "이천이십육 학년도" in n.speakable("2026학년도", sound=True))
 check("숫자: 11월26일(띄어쓰기 없음)", "십일월이십육일" in n.speakable("11월26일", sound=True))
 check("숫자: 분기·부장은 건드리지 않음", "분기별" in n.speakable("분기별", sound=True) and "부장" in n.speakable("부장", sound=True))
+check("숫자: 10시30분(붙여 씀)", "열 시 삼십 분" in n.speakable("10시30분", sound=True))
+check("숫자: 5천만원 → 오천만원", "오천만원" in n.speakable("5천만원", sound=True))
 print(f"\n{'모두 통과' if not FAILS else '실패 ' + str(len(FAILS)) + '건: ' + ', '.join(FAILS)}")
 sys.exit(1 if FAILS else 0)
