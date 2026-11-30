@@ -116,6 +116,8 @@ ALLOWED_PRESS = {
     "이투데이": "etoday.co.kr", "경기신문": "kgnews.co.kr", "신아일보": "shinailbo.co.kr", "더퍼블릭": "thepublic.kr",
     "투데이코리아": "todaykorea.co.kr", "대구MBC": "dgmbc.com", "전국매일": "jeonmae.co.kr", "경기매일": "kgmaeil.net",
     "삼다일보": "", "서울일보": "", "드림투데이": "",
+    # 12.01. 사용자 요청 추가(보완수사 사전 협의 기사가 '언론사 제외'로 빠짐)
+    "더시사법률": "tsisalaw.com",
 }
 # 이름이 다르게 표시되는 경우(구글 뉴스 표기)
 PRESS_ALIASES = {"서울Pn": "서울신문", "JoongAng": "중앙일보", "Yonhap": "연합뉴스", "TV조선뉴스": "TV조선",
