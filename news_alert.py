@@ -3321,8 +3321,11 @@ def main() -> int:
                 print(f"[모음 페이지 실패 → 글로 보냄] {type(e).__name__}: {e}", file=sys.stderr)
         if page:
             # 링크 글줄은 빼고 미리보기 카드(누르면 바로 열림)만 붙임(11.27. 사용자: 링크와 버튼이 겹침)
+            # 11.30. 미리보기 카드가 안 뜬 일이 있어(09:00 모음, 글만 보이고 열 곳이 없음) 누를 수 있는 링크 글자를 다시 넣음
             send_telegram(f"📚 <b>공소청·형사사법 모음</b> {since}~{now:%H:%M} · {len(items)}건\n"
-                          "아래 카드를 누르면 요약과 기사 링크가 열립니다.", silent=False, preview_url=page)   # 11.30. 알림 소리 켬(못 받은 줄 아는 구독자 있음)
+                          f"👉 <a href=\"{html.escape(page, quote=True)}\">모음 펼쳐 보기</a> (요약과 기사 링크)",
+                          silent=False, preview_url=page)   # 11.30. 알림 소리 켬(못 받은 줄 아는 구독자 있음)
+            state["last_digest_page"] = page
         else:
             msgs = (format_list(items, now, head) if DIGEST_STYLE == "list" else
                     format_messages(items, now, head, collapse=(DIGEST_STYLE == "fold")))
