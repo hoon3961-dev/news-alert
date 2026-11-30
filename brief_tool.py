@@ -265,6 +265,18 @@ def speak(path):
             for m in re.finditer(pat, para):
                 probs += 1
                 print(f"    ⚠ {why}: …{para[max(0, m.start() - 8):m.end() + 8]}…")
+    # 12.01. 소리 표기로 바뀐 말 목록: 규칙이 잘못돼 엉뚱하게 읽히는 말(예: 자격→자껵)을 보내기 전에 눈으로 대조
+    import collections
+    plain = n.speakable(raw, sound=False)
+    chg = collections.Counter()
+    for pat, rep in n._SOUND:
+        for m in re.finditer(pat, plain):
+            w = m.group(0)
+            out = rep(m) if callable(rep) else re.sub(pat, rep, w)
+            if out != w and not re.search(r"\d", w):
+                chg[f"{w}→{out}"] += 1
+    if chg:
+        print("\n소리 표기로 바뀐 말(표준 발음과 맞는지 대조): " + ", ".join(f"{k}" + (f"×{v}" if v > 1 else "") for k, v in chg.items()))
     print(f"\n음성 글 {len(spoken)}자 · 확인할 곳 {probs}개")
     return probs == 0
 
