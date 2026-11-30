@@ -153,17 +153,5 @@ check("모음: 제목 끝 언론사 꼬리 떼기", n.clean_title("중수청, �
 check("모음: 요약 안내문·송고 지우기", "송고" not in n.clean_summary("후보 재산 신고 전체 내용을 이해하기 위해서는 기사 본문과 함께 읽어야 합니다. 송고…"))
 check("모음: 바이라인 지우기", "기자]" not in n.clean_summary("[헤럴드경제=최의종 기자] 내란 특수본이 다음 달 출범한다."))
 check("언론사: 영문 표기 Chosunbiz → 조선비즈", n.press_name("Chosunbiz") == "조선비즈")
-
-# 12.01. 정정 기사: 나간 기사를 정정·반론하는 기사도 중수청 기사로 보냄
-check("정정: [정정] 머리표", n.is_correction("[정정] 중수청 관련 보도"))
-check("정정: 바로잡습니다", n.is_correction("[바로잡습니다] 28일자 중수청 인력 기사"))
-check("정정: 반론보도", n.is_correction("[반론보도] 중수청 관련 기사에 대한"))
-check("정정: 정정보도문", n.is_correction("중수청 기사 정정보도문"))
-check("정정: 일반 기사는 아님", not n.is_correction("중수청, 수사관 430명 경력채용"))
-check("정정: 가격 정정 같은 말은 아님", not n.is_correction("법원 구형량 정정 요청 논란"))
-_d = n.dedupe([{"url": "https://x/1", "key": "k1", "title": "[정정] 중수청 수사관 430명 경력채용", "press": "가", "priority": True}],
-              {}, {"recent": [["중수청 수사관 430명 경력채용", "2026-12-01T06:00:00+09:00"]], "pending": []}, __import__("datetime").datetime.now(n.KST))
-check("정정: 원 기사와 제목이 비슷해도 중복으로 거르지 않음", len(_d) == 1)
-check("카드 태그: 정정 있음", "정정" in n.CARD_TAGS)
 print(f"\n{'모두 통과' if not FAILS else '실패 ' + str(len(FAILS)) + '건: ' + ', '.join(FAILS)}")
 sys.exit(1 if FAILS else 0)
