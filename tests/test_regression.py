@@ -160,5 +160,10 @@ check("발음: 합격은 합껵", "합껵" in n.speakable("최종 합격자", so
 check("발음: 4·5급은 사 오급", "사 오급" in n.speakable("4·5급 200명", sound=True))
 check("발음: 6·7급은 육 칠급", "육 칠급" in n.speakable("6·7급 수사관", sound=True))
 check("발음: 5급은 오급", "오급" in n.speakable("변호사는 5급에 지원", sound=True))
+
+# 12.01. 발음 변환 계속 점검
+check("발음 점검: 새 변환 목록에 민법→민뻡", "민법→민뻡" in n.sound_changes("민법 개정"))
+check("발음 점검: 검토된 변환은 목록에 있음", "영장→영짱" in n.sound_reviewed())
+check("발음 점검: 자격은 변환 없음", not any(k.startswith("자격") for k in n.sound_changes("변호사 자격 취득")))
 print(f"\n{'모두 통과' if not FAILS else '실패 ' + str(len(FAILS)) + '건: ' + ', '.join(FAILS)}")
 sys.exit(1 if FAILS else 0)

@@ -1634,6 +1634,55 @@ def read_numbers(text: str) -> str:
 
 
 
+def sound_changes(text: str) -> list:
+    """글 속에서 소리 표기(_SOUND)로 바뀌는 말 목록 ['자격→자껵', ...] (숫자 변환은 제외)"""
+    plain = speakable(text, sound=False)
+    out = []
+    for pat, rep in _SOUND:
+        for m in re.finditer(pat, plain):
+            w = m.group(0)
+            o = rep(m) if callable(rep) else re.sub(pat, rep, w)
+            if o != w and not re.search(r"\d", w) and f"{w}→{o}" not in out:
+                out.append(f"{w}→{o}")
+    return out
+
+
+_SOUND_REVIEWED = None
+
+
+def sound_reviewed() -> set:
+    global _SOUND_REVIEWED
+    if _SOUND_REVIEWED is None:
+        try:
+            _SOUND_REVIEWED = set(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sound_reviewed.json"), encoding="utf-8")))
+        except Exception:
+            _SOUND_REVIEWED = set()
+    return _SOUND_REVIEWED
+
+
+def sound_audit(arts: list, state: dict, now: dt.datetime) -> None:
+    """12.01. 사용자 지시: 발음 오류를 아침·오후 브리핑 때만 보지 않고 30분마다 새 기사로 계속 점검.
+    새 기사 글에서 소리 표기로 바뀌는 말 중 검토하지 않은 것이 나오면 개인 대화로만 알림(발송에는 영향 없음)."""
+    try:
+        rv, flagged = sound_reviewed(), set(state.get("sound_flagged", []))
+        new = {}
+        for a in arts:
+            txt = " ".join([a.get("title", ""), a.get("summary", ""), (a.get("body") or "")[:3000]])
+            for k in sound_changes(txt):
+                if k not in rv and k not in flagged:
+                    new.setdefault(k, a.get("title", "")[:22])
+        if not new:
+            return
+        lines = [f"• {html.escape(k)}  ← {html.escape(t)}" for k, t in list(new.items())[:20]]
+        with to_personal():
+            send_telegram("🔊 <b>발음 점검: 검토 안 된 소리 변환 " + str(len(new)) + "개</b>\n"
+                          "표준 발음과 맞는지 확인이 필요합니다(오디오 브리핑에 이대로 읽힘).\n" + "\n".join(lines))
+        state["sound_flagged"] = sorted(flagged | set(new))[-600:]
+        print(f"발음 점검: 새 변환 {len(new)}개 알림")
+    except Exception as e:                           # 점검이 발송을 막지 않도록
+        print(f"[발음 점검 오류] {type(e).__name__}: {e}", file=sys.stderr)
+
+
 def speakable(text: str, sound: bool = False) -> str:
     text = pronounce(polite(text), sound)
     text = re.sub(r"(?m)^\s*(#+|[-*•]|\d+[.)])\s+", "", text).replace("**", "")
@@ -3280,6 +3329,7 @@ def main() -> int:
     state["recent"] = [r for r in state.get("recent", [])
                        if now - dt.datetime.fromisoformat(r[1]) < dt.timedelta(hours=MAX_AGE_HOURS)]
     state["recent"] += [[a["title"], now.isoformat()] for a in arts]
+    sound_audit(arts, state, now)                  # 발음 변환 계속 점검(개인 대화로만 알림)
 
     # ① 중수청 기사: 바로 발송
     urgent = [a for a in arts if a["priority"]]    # 건수 제한 없음(긴 경우 여러 통으로 나눠 발송)
