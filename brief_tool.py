@@ -75,14 +75,17 @@ def prepare(label="", hours=0, test=False):
         if body and hit < min(2, len(set(words))):                      # 본문 자리에 다른 기사·광고가 잡힌 경우(11.27. 세계일보) → 본문 없음으로
             body = ""
         arts[f"a{k}"] = {"title": r["title"], "press": r["press"], "url": r["url"], "pub": r["pub"].isoformat(),
-                         "summary": r.get("summary") or "", "body": body}
+                         "summary": r.get("summary") or "", "body": body,
+                         **({"correction": True} if n.is_correction(r["title"]) else {})}
     out = {"label": label, "test": test, "now": now.isoformat(), "since": since.isoformat(), "cut": now.isoformat(),
            "briefing_day": not holiday, "intro": n.intro_text(label, now),
            "articles": arts,
            "title_only_ids": [i for i, a in arts.items() if not a["body"]]}
     json.dump(out, open("brief_input.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"브리핑 날: {'예' if not holiday else '아니오(주말·공휴일)'} · {label} · 기사 {len(arts)}건"
-          f"(본문 없음 {len(out['title_only_ids'])}건) · 범위 {since:%m-%d %H:%M}~{now:%m-%d %H:%M} → brief_input.json")
+          f"(본문 없음 {len(out['title_only_ids'])}건)"
+          + (f" · 정정 기사 {sum(1 for a in arts.values() if a.get('correction'))}건(반드시 원고·카드에 넣을 것)" if any(a.get('correction') for a in arts.values()) else "")
+          + f" · 범위 {since:%m-%d %H:%M}~{now:%m-%d %H:%M} → brief_input.json")
 
 
 def design_check(v: dict) -> list:

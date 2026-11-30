@@ -259,6 +259,14 @@ def is_scoop(title: str) -> bool:
     return bool(SCOOP_RE.match(title or ""))
 
 
+# 12.01. 사용자 원칙: 이미 나간 기사를 정정·반론하는 기사도 중수청 기사로 보낸다
+CORR_RE = re.compile(r"정정\s*보도|정정\s*기사|정정\s*및\s*반론|반론\s*보도|바로잡|[\[\(]\s*(?:정정|반론)|(?:정정|반론)\s*[\]\)]")
+
+
+def is_correction(title: str) -> bool:
+    return bool(CORR_RE.search(title or ""))
+
+
 def drop(reason: str, press: str, title: str, now: dt.datetime) -> None:
     """걸러낸 기사와 이유를 기록(state.json의 dropped, 나중에 '왜 안 왔나' 확인용)"""
     DROPPED.append([now.isoformat(), reason, press or "", (title or "")[:90]])
@@ -726,14 +734,17 @@ def dedupe(arts: list, seen: dict, state: dict, now: dt.datetime) -> list:
     out, urls = [], set()
     for a in arts:
         th = 0.95 if is_scoop(a["title"]) else 0.75   # [단독]은 사실상 같은 제목(재검색)일 때만 중복 처리
-        dup = (a["url"] in urls or ("u:" + a["url"]) in seen
-               or any(similar(a["title"], t, th) for t in recent))
+        if is_correction(a["title"]):                 # 정정 기사는 원 기사와 제목이 비슷해도 보냄(주소가 같을 때만 중복)
+            dup = a["url"] in urls or ("u:" + a["url"]) in seen
+        else:
+            dup = (a["url"] in urls or ("u:" + a["url"]) in seen
+                   or any(similar(a["title"], t, th) for t in recent))
         if dup:
             seen[a["key"]] = now.isoformat()
             drop("중복(같은 주소·비슷한 제목)", a["press"], a["title"], now)
             continue
         # 언론사마다 제목을 다르게 단 같은 사건(예: '구본현 구속 기소' 7건) — AI 판단이 안 될 때도 걸러지게
-        matches = [] if is_scoop(a["title"]) else [t for t in recent + [x["title"] for x in out] if same_story(a["title"], t)]
+        matches = [] if (is_scoop(a["title"]) or is_correction(a["title"])) else [t for t in recent + [x["title"] for x in out] if same_story(a["title"], t)]
         if matches and a.get("priority") and is_followup(a["title"], matches):
             matches = []   # 중수청 기사: 앞 기사들에 없던 진행 단계(영장·구속·기소 등)가 나오면 후속 보도로 보고 보냄
         if matches:
@@ -920,6 +931,10 @@ def digest_due(last, now: dt.datetime):
     return False, (f"{later[0]:%H:%M}" if later else f"내일 {slots[0]:%H:%M}" if slots else "-")
 
 
+def _corr_mark(title: str) -> str:
+    return "🔄 정정 · " if is_correction(title) else ""
+
+
 def format_list(arts: list, now: dt.datetime, header: str) -> list:
     """한 사안 한 줄: 번호. 제목(누르면 기사) — 언론사 · 시각 (같은 내용 n건). 접기 없이 짧게"""
     e = html.escape
@@ -927,7 +942,7 @@ def format_list(arts: list, now: dt.datetime, header: str) -> list:
     for n, g in enumerate(group_articles(arts), 1):
         a = g[0]
         extra = " · ".join(f"<a href=\"{e(x['url'], quote=True)}\">{e(x['press'])}</a>" for x in g[1:4])
-        lines.append(f"{n}. <a href=\"{e(a['url'], quote=True)}\">{e(a['title'])}</a>\n"
+        lines.append(f"{n}. <a href=\"{e(a['url'], quote=True)}\">{_corr_mark(a['title'])}{e(a['title'])}</a>\n"
                      f"    <i>{e(a['press'])} · {fmt_time(a['pub'], now)}</i>" + (f" · 같은 내용: {extra}" if extra else ""))
     msgs, cur = [], header
     for ln in lines:
@@ -949,7 +964,7 @@ def format_messages(arts: list, now: dt.datetime, header: str, collapse: bool = 
             more = ", ".join(f"<a href=\"{e(x['url'], quote=True)}\">{e(x['press'])}</a>" for x in g[1:])
             link += f" · 같은 내용 {len(g) - 1}건: {more}"
         blocks.append(
-            f"\n{n}. <b>{e(a['title'])}</b>\n"
+            f"\n{n}. <b>{_corr_mark(a['title'])}{e(a['title'])}</b>\n"
             f"   {e(a['press'])} · {fmt_time(a['pub'], now)}\n"
             + (f"   ▸ {e(a['summary'])}\n" if a["summary"] else "")
             + f"   {link}"
@@ -2432,7 +2447,7 @@ CARD_ON = (os.getenv("CARD") or "on").strip().lower() != "off"
 CARD_MAX = max(1, min(int(os.getenv("CARD_MAX") or "8"), 8))
 CARD_STYLE = (os.getenv("CARD_STYLE") or "v2").strip().lower()   # v2: 정사각 새 틀 / v1: 예전 세로 틀
 CARD_TAGS = {"조직·인력": "#2E5C8A", "인사": "#6B4F8A", "수사": "#8A3B3B", "국회·예산": "#3D6B4F",
-             "제도·협의": "#7A6230", "기타": "#5B6B7F"}
+             "제도·협의": "#7A6230", "정정": "#B4531A", "기타": "#5B6B7F"}
 CARD_DISCLAIMER = "언론보도 요약 · 사실관계 확인 전 · 내부 참고용"
 _FONT_URLS = ["https://raw.githubusercontent.com/orioncactus/pretendard/v1.3.9/packages/pretendard/dist/web/variable/woff2/PretendardVariable.woff2",
               "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/woff2/PretendardVariable.woff2"]
@@ -3267,6 +3282,12 @@ def main() -> int:
     scoops = [a for a in arts if a["relevant"] and is_scoop(a["title"])]
     if scoops:
         print(f"[단독] {len(scoops)}건은 중복 판단 없이 통과: " + " / ".join(a["title"][:30] for a in scoops))
+    for a in arts:                                 # 정정 기사 살리기(12.01.): 중수청·공소청 관련이면 AI가 무관·중복으로 봐도 보냄
+        if is_correction(a["title"]) and (not a["relevant"] or a.get("dup")) \
+                and not str(a.get("why", "")).startswith("작성일 오래됨") and a.get("why") != "제외 단어" \
+                and any(t in a["title"] + " " + a["body"] for t in CORE_TERMS):
+            a["relevant"], a["dup"], a["priority"], a["old"] = True, False, True, False
+            print(f"정정 기사 살림: {a['title'][:40]}")
     for a in arts:                                 # 거른 이유 기록
         if not a["relevant"]:
             drop(a.get("why") or "관련 없음", a["press"], a["title"], now)
