@@ -156,7 +156,7 @@ VERIFY_MODEL = (os.getenv("VERIFY_MODEL") or "").strip() or "claude-sonnet-5-5" 
 # AUDIO=off 로 끄기. AUDIO_TIMES: 만드는 시각(쉼표 구분). 직전 브리핑 이후 보낸 중수청 기사를 담음
 AUDIO_ON = (os.getenv("AUDIO") or "on").strip().lower() != "off"
 # 11.29. 사용자: 음성은 아직 고칠 점이 있어 채널에 보내지 않음 → 음성·원고는 계장님 개인 대화로만(카드뉴스는 채널로)
-AUDIO_TO_CHANNEL = (os.getenv("AUDIO_TO_CHANNEL") or "off").strip().lower() == "on"
+AUDIO_TO_CHANNEL = (os.getenv("AUDIO_TO_CHANNEL") or "on").strip().lower() == "on"   # 12.02. 사용자 지시: 오늘 아침부터 음성도 채널로(시험 발송은 개인 대화 그대로)
 AUDIO_TIMES = os.getenv("AUDIO_TIMES") or "07:10,17:00"
 AUDIO_MAX = int(os.getenv("AUDIO_MAX") or "10")          # 한 번에 읽을 최대 사안 수
 AUDIO_VOICE = (os.getenv("AUDIO_VOICE") or "").strip()  # 비우면 기본 목소리
@@ -3151,6 +3151,20 @@ def _manual_briefing(state: dict, now: dt.datetime, path: str) -> None:
         now = dt.datetime.fromisoformat(d["now"])
     label = d["label"]
     arts = d["articles"]
+    # 12.02. 사용자 지시: 오늘 아침 음성에만, 채널로 못 보낸 어제 오후(12.01. 17:00) 브리핑 음성 내용을 앞에 붙임(한 번만)
+    carried = False
+    cpath = os.path.join(os.path.dirname(os.path.abspath(__file__)), "briefs", "20261201_1700.json")
+    if (label == "아침" and not d.get("test") and AUDIO_TO_CHANNEL and f"{now:%Y-%m-%d}" == "2026-12-02"
+            and not state.get("carry_1201_done") and os.path.exists(cpath)):
+        try:
+            c_ = json.load(open(cpath, encoding="utf-8"))
+            arts = dict(arts, **{"y" + k: v for k, v in c_["articles"].items()})
+            d["paras"] = [dict(p_, sources=["y" + x for x in p_.get("sources", [])]) for p_ in c_["paras"]] + list(d["paras"])
+            d["since"] = c_.get("since") or d.get("since")
+            state["carry_1201_done"] = True
+            carried = True
+        except Exception as e:
+            print(f"[어제 오후 음성 이월 실패] {type(e).__name__}: {e}", file=sys.stderr)
     by_url = {r["url"]: r for r in state.get("audio_log", [])}
     groups, body = [], []
     for k, p_ in enumerate(d["paras"], 1):
@@ -3172,6 +3186,8 @@ def _manual_briefing(state: dict, now: dt.datetime, path: str) -> None:
     if d.get("title_only"):
         caption += "\n📎 본문 미확인으로 원고 제외: " + ", ".join(html.escape(t[:30]) for t in d["title_only"])
     caption += "\n🔎 " + html.escape(d.get("check") or "Claude 작성 · 원문 대조 완료")
+    if carried:
+        caption += "\n📎 어제 오후(12.01. 17:00) 브리핑 음성 내용 포함"
     if len(caption) > 1000:
         caption = caption[:990].rsplit("\n", 1)[0] + "\n…"
     state["audio_scripts"] = (state.get("audio_scripts", []) + [[now.isoformat(), label, script, "Claude 작성"]])[-10:]
