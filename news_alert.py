@@ -901,6 +901,59 @@ def telegraph_page(arts: list, now: dt.datetime, title: str, intro: str) -> str:
     return res["result"]["url"]
 
 
+def page_missing_links(page_url: str) -> list:
+    """12.01. 모음 페이지에서 '▶ 기사 보기' 링크가 빠진 항목 찾기(황운하 의원 기사: http 주소 링크가 페이지에서 안 보였다는 지적).
+    올린 페이지를 텔레그래프에서 다시 읽어 번호 붙은 항목마다 링크가 실제로 남았는지 대조 → 빠진 항목의 (번호, 제목)"""
+    path = page_url.rstrip("/").rsplit("/", 1)[-1]
+    r = requests.get(f"https://api.telegra.ph/getPage/{path}", params={"return_content": "true"}, timeout=20)
+    res = r.json()
+    if not res.get("ok"):
+        raise RuntimeError(f"텔레그래프 읽기 오류: {str(res)[:200]}")
+    items, cur = [], None
+
+    def walk(nd):
+        nonlocal cur
+        if isinstance(nd, str):
+            return
+        if nd.get("tag") == "strong":
+            t = "".join(c for c in nd.get("children") or [] if isinstance(c, str))
+            m = re.match(r"(\d+)\. (.+)", t)
+            if m:
+                cur = [int(m.group(1)), m.group(2), False]
+                items.append(cur)
+                return
+        if nd.get("tag") == "a" and cur is not None and "기사 보기" in "".join(c for c in nd.get("children") or [] if isinstance(c, str)) \
+                and (nd.get("attrs") or {}).get("href"):
+            cur[2] = True
+        for c in nd.get("children") or []:
+            walk(c)
+    for nd in res["result"].get("content") or []:
+        walk(nd)
+    return [(no, title) for no, title, ok in items if not ok]
+
+
+def report_missing_links(page_url: str, arts: list | None = None, always: bool = False) -> None:
+    """빠진 링크가 있으면 개인 대화로만 알림(기사 주소를 직접 붙여 줌). 점검 실패는 발송에 영향 없음"""
+    try:
+        miss = page_missing_links(page_url)
+    except Exception as e:
+        print(f"[모음 링크 점검 실패] {type(e).__name__}: {e}", file=sys.stderr)
+        return
+    print(f"모음 링크 점검: 빠진 링크 {len(miss)}건")
+    if not miss:
+        if always:
+            with to_personal():
+                send_telegram(f"🔗 모음 페이지 링크 점검: 빠진 링크 없음\n{html.escape(page_url)}", silent=True)
+        return
+    groups = group_articles(arts) if arts else []
+    lines = []
+    for no, title in miss:
+        url = groups[no - 1][0]["url"] if 0 < no <= len(groups) else ""
+        lines.append(f"{no}. {html.escape(title)}" + (f"\n{html.escape(url)}" if url else ""))
+    with to_personal():
+        send_telegram(f"🔗 <b>모음 페이지 링크 빠짐 {len(miss)}건</b>\n{html.escape(page_url)}\n\n" + "\n".join(lines), silent=True)
+
+
 def digest_due(last, now: dt.datetime):
     """모음 보낼 때인지 → (보낼지, 다음 발송 안내). 정해진 시각이 지났고 그 뒤로 아직 안 보냈으면 보냄"""
     if DIGEST_TIMES.lower() == "off":
@@ -3385,6 +3438,9 @@ def main() -> int:
                           f"👉 <a href=\"{html.escape(page, quote=True)}\">모음 펼쳐 보기</a> (요약과 기사 링크)",
                           silent=True, preview_url=page)
         print(f"모음 시험 견본 발송: {len(items)}건")
+    if state.get("last_digest_page") and not state.get("link_check_1201"):   # 12.01. 13시 모음(황운하 의원 기사) 한 번 점검
+        state["link_check_1201"] = True
+        report_missing_links(state["last_digest_page"], always=True)
     if state["pending"] and due:
         items = []
         for p_ in state["pending"]:
@@ -3411,6 +3467,7 @@ def main() -> int:
                           f"👉 <a href=\"{html.escape(page, quote=True)}\">모음 펼쳐 보기</a> (요약과 기사 링크)",
                           silent=False, preview_url=page)   # 11.30. 알림 소리 켬(못 받은 줄 아는 구독자 있음)
             state["last_digest_page"] = page
+            report_missing_links(page, items)          # 12.01. 링크가 실제로 남았는지 점검(점검만, 주소는 그대로)
         else:
             msgs = (format_list(items, now, head) if DIGEST_STYLE == "list" else
                     format_messages(items, now, head, collapse=(DIGEST_STYLE == "fold")))

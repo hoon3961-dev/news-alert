@@ -184,5 +184,17 @@ check("숫자: 79실 → 칠십구 실", "칠십구 실" in n.speakable("접견�
 check("숫자: 7개사·27개교·5개국어는 한자어", all(x in n.speakable(y, sound=True) for x, y in (("칠 개사", "7개사를"), ("이십칠 개교", "27개교"), ("오 개국어", "5개국어"))))
 check("숫자: 3개월은 그대로 한자어", "삼개월" in n.speakable("3개월", sound=True))
 check("숫자: 실장·항공은 건드리지 않음", "실장" in n.speakable("실장", sound=True) and "항공" in n.speakable("항공", sound=True))
+# 12.01. 모음 페이지 링크 점검(황운하 의원 기사 링크 빠짐 지적)
+class _R:
+    def __init__(self, c): self.c = c
+    def json(self): return {"ok": True, "result": {"content": self.c}}
+_c = [{"tag": "p", "children": [{"tag": "strong", "children": ["1. 가 기사"]}]},
+      {"tag": "p", "children": ["요약", {"tag": "a", "attrs": {"href": "https://a.kr/1"}, "children": ["▶ 기사 보기"]}]},
+      {"tag": "p", "children": [{"tag": "strong", "children": ["2. 나 기사"]}]},
+      {"tag": "p", "children": ["요약", {"tag": "br"}, "▶ 기사 보기"]}]
+_old = n.requests.get
+n.requests.get = lambda *a, **k: _R(_c)
+check("모음 링크 점검: 링크 빠진 2번만 찾음", n.page_missing_links("https://telegra.ph/x-12-01-2") == [(2, "나 기사")])
+n.requests.get = _old
 print(f"\n{'모두 통과' if not FAILS else '실패 ' + str(len(FAILS)) + '건: ' + ', '.join(FAILS)}")
 sys.exit(1 if FAILS else 0)
