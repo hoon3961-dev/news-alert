@@ -388,16 +388,17 @@ def fit_album(cards: list) -> list:
             c.pop("viz", None)
             c.pop("more_viz", None)
     return cards
-def build(cards: list, sources: list, now, label: str, since, until, fit: bool = True) -> list:
+def build(cards: list, sources: list, now, label: str, since, until, fit: bool = True, cover_on: bool = True, dated: bool = True) -> list:
     """cards: 사안 카드 목록, sources: 사안별 출처 문구. 반환: 페이지 HTML 목록(표지·목차·사안·마무리)"""
-    date_label = f"{now:%m. %d.}({WD[now.weekday()]}) {label}"
+    date_label = f"{now:%m. %d.}({WD[now.weekday()]}) {label}" if dated else ""   # 12.09. 통계 카드: 날짜 없이(card_opts)
     period = (f"{since:%Y. %m. %d.}({WD[since.weekday()]}) {since:%H:%M}", f"{until:%Y. %m. %d.}({WD[until.weekday()]}) {until:%H:%M}")
     if fit:
         cards = fit_album(cards)
-    n_pages = 3 + sum(1 + len(viz_list(c)) for c in cards)
-    pages = [cover((f"{now:%m.%d.}", WD[now.weekday()]), label, period),
-             toc(date_label, f"2 / {n_pages}", [(c.get("tag", "기타"), c["headline"]) for c in cards])]
-    k = 2
+    off = 1 if cover_on else 0                   # 표지를 뺀 카드(card_opts.no_cover)는 쪽 번호가 하나씩 앞섬
+    n_pages = 2 + off + sum(1 + len(viz_list(c)) for c in cards)
+    pages = ([cover((f"{now:%m.%d.}", WD[now.weekday()]), label, period)] if cover_on else []) + \
+            [toc(date_label, f"{1 + off} / {n_pages}", [(c.get("tag", "기타"), c["headline"]) for c in cards])]
+    k = 1 + off
     for i, (c, s) in enumerate(zip(cards, sources), 1):
         k += 1
         pages.append(text_card(date_label, f"{k} / {n_pages}", i, c, s))

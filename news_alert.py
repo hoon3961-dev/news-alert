@@ -3045,6 +3045,22 @@ def thicken_cards(cards: list, groups: list) -> None:
                 break
 
 
+CARD_OPTS: dict = {}   # 원고 파일의 card_opts(12.09. 통계 카드 한 번용): no_cover·no_date·source_dates·title
+
+
+def _src_label(g: list) -> str:
+    """출처 문구. card_opts.source_dates면 '12월 8일 서울신문' 식으로 기사마다 보도일을 붙임"""
+    out, seen = [], set()
+    for x in g:
+        if x["url"] in seen:
+            continue
+        seen.add(x["url"])
+        pub = x.get("pub") or ""
+        m = re.match(r"(\d{4})-(\d{2})-(\d{2})", pub)
+        out.append((f"{int(m.group(2))}월 {int(m.group(3))}일 " if m else "") + press_name(x["press"]))
+    return " · ".join(out)
+
+
 def card_briefing(use: list, label: str, now: dt.datetime, n_art: int, more: int, reply_to: int,
                   cards: list = None, warn: str = "", since: dt.datetime = None, until: dt.datetime = None) -> None:
     show = use[:CARD_MAX]
@@ -3052,12 +3068,14 @@ def card_briefing(use: list, label: str, now: dt.datetime, n_art: int, more: int
     cards = cards if cards is not None else card_copy(show, now)
     sources = [press_name(g[0]["press"]) + (f" 외 {len(g) - 1}건" if len(g) > 1 else "")
                + (" · 본문 미확인(제목 기준)" if any(x.get("_title_only") for x in g) else "") for g in show]
+    if CARD_OPTS.get("source_dates"):
+        sources = [_src_label(g) + (" · 본문 미확인(제목 기준)" if any(x.get("_title_only") for x in g) else "") for g in show]
     wd = "월화수목금토일"[now.weekday()]
     folder = os.path.join(os.getenv("RUNNER_TEMP") or ".", f"cards_{now:%m%d_%H%M}")
     if CARD_STYLE == "v2":                         # 정사각: 표지·목차·사안(시각화 포함 사안당 최대 2장)·마무리
         import cards_v2
         pages = cards_v2.build(cards, sources, now, label, since or now - dt.timedelta(hours=14), until or now,
-                               fit=False)   # 11.28. 사용자: 장수 제한 없음 → 시각화를 빼지 않고 10장 넘으면 묶음을 나눠 '이어서 N~M쪽' 표시
+                               fit=False, cover_on=not CARD_OPTS.get("no_cover"), dated=not CARD_OPTS.get("no_date"))   # 11.28. 사용자: 장수 제한 없음 → 시각화를 빼지 않고 10장 넘으면 묶음을 나눠 '이어서 N~M쪽' 표시
         if CARD_SEND == "cover":
             cards_v2.ALBUM_MAX = 11
         paths = render_cards(pages, folder, 1080)
@@ -3065,7 +3083,7 @@ def card_briefing(use: list, label: str, now: dt.datetime, n_art: int, more: int
         pages = card_pages(cards, sources, f"{now:%Y. %m. %d.}({wd}) {now:%H:%M}", f"{now:%m.%d.}({wd}) {label}",
                            f"{label} 브리핑", n_art, more)
         paths = render_cards(pages, folder)
-    caption = (warn + f"🗂 <b>중수청 {label} 카드뉴스</b> · 사안 {len(cards)}개 · {len(paths)}장\n"
+    caption = (warn + f"🗂 <b>{html.escape(CARD_OPTS.get('title') or f'중수청 {label} 카드뉴스')}</b> · 사안 {len(cards)}개 · {len(paths)}장\n"
                + ("파일을 누르면 카드 전체를 넘겨 볼 수 있습니다.\n" if CARD_SEND == "pdf" else
                   "표지를 누른 뒤 옆으로 밀면 다음 장이 이어집니다.\n" if CARD_SEND == "cover" else "")
                + "사안별 기사 링크는 아래 메시지에 모두 있습니다.")
@@ -3147,6 +3165,8 @@ def _manual_briefing(state: dict, now: dt.datetime, path: str) -> None:
     """Claude가 쓴 원고 파일로 음성·카드 발송(AI 호출 없음).
     파일: {label, cut, paras:[{text, sources:[기사 id]}], cards:[{tag, headline, points, sources}], articles:{id:{title,press,url}}, more, notes}"""
     d = json.load(open(path, encoding="utf-8"))
+    CARD_OPTS.clear()
+    CARD_OPTS.update(d.get("card_opts") or {})
     if d.get("test") and d.get("now"):               # 시험: 원고에 적힌 발송 예정 시각으로(표지 날짜 등)
         now = dt.datetime.fromisoformat(d["now"])
     label = d["label"]
