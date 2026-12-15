@@ -1,8 +1,8 @@
 import json,re
 import os,sys,datetime
 HERE=os.path.dirname(os.path.abspath(__file__))
-DIST=os.path.join(HERE,'src','공개용','배포','index.html')
-DB=json.load(open(os.path.join(HERE,'cases.json'),encoding='utf-8'))
+DIST=os.environ.get('ORG_DIST') or os.path.join(HERE,'src','공개용','배포','index.html')   # PC: 공개용/배포/index.html
+DB=json.load(open(os.environ.get('ORG_CASES') or os.path.join(HERE,'cases.json'),encoding='utf-8'))
 C=DB['cases']; ASOF=datetime.date.fromisoformat(DB['asof'])
 OID={'서울':'seoul','수원':'suwon','대전':'daejeon','대구':'daegu','부산':'busan','광주':'gwangju'}
 for c in C:

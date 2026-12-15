@@ -1,7 +1,7 @@
 """배포 전 검사(하나라도 걸리면 실패 → 배포 중단). 인수인계 문서 5-4 기준."""
 import os, re, sys, json
 HERE = os.path.dirname(os.path.abspath(__file__))
-D = os.path.join(HERE, 'src', '공개용', '배포')
+D = os.environ.get('ORG_DIST_DIR') or os.path.join(HERE, 'src', '공개용', '배포')
 need = ['index.html', 'sw.js', 'manifest.webmanifest', 'robots.txt', 'readme.md',
         'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon-180.png']
 err = []
@@ -24,7 +24,7 @@ m = re.search(r"const CACHE = '(jsc-org-v\d+)';", sw)
 exp = os.environ.get('SW_VER')
 if not m: err.append('sw.js 캐시 이름 없음')
 elif exp and m.group(1) != exp: err.append(f'sw.js 캐시 이름 {m.group(1)} ≠ {exp}')
-db = json.load(open(os.path.join(HERE, 'cases.json'), encoding='utf-8'))
+db = json.load(open(os.environ.get('ORG_CASES') or os.path.join(HERE, 'cases.json'), encoding='utf-8'))
 for c in db['cases']:
     if not c.get('src'): err.append(f"근거 기사 없는 사건: {c.get('name')}")
     for s in c.get('src', []):

@@ -5,8 +5,9 @@
 매일 09:05에 전일 09:00 ~ 당일 09:00 언론보도로 갱신한다.
 **사실 오류는 한 건도 없어야 한다.** 확신이 없으면 넣지 않거나 확인 수준을 낮춘다. 공개 사이트이며 실명이 나온다.
 
-운영 반영은 내가 하지 않는다. `cases.json`을 올리면 GitHub Actions가 빌드·검사·미리보기 배포를 하고,
-계장님 텔레그램으로 승인 버튼을 보낸다. 계장님이 누르면 운영 사이트에 반영된다.
+공개 사이트 배포는 내가 하지 않는다. `cases.json`을 올리면 GitHub Actions가 데이터를 검사하고
+계장님 텔레그램으로 바뀐 사건을 알린다. 계장님이 PC 작업 폴더의 `조직도_사건현황_올리기.bat`을 실행하면
+PC에서 빌드·검사·확인 질문을 거쳐 Netlify에 올라간다.
 
 ## 순서
 
@@ -33,11 +34,11 @@
    - `lv`: A 근거 기사 2건 이상이 서로 일치 / B 기사 1건 / C 원문을 직접 확인하지 못함(제목만 등)
    - `note` 주의할 점·기사 간 차이
    - 맨 위 `asof`를 오늘 날짜로.
-6. **점검**: `python org_site/org_tool.py check` 와 `bash org_site/build_site.sh` 가 모두 통과해야 한다(통과할 때까지 고친다).
+6. **점검**: `python org_site/org_tool.py check` 가 통과해야 한다(통과할 때까지 고친다). JSON 문법·필드·부서명(depts.json)·날짜 형식을 본다.
    - 마지막으로 바꾼 사건마다 근거 문장을 다시 한 번 대조한다(숫자·날짜·기관명 한 글자까지).
 7. **올리기**: 바뀐 것이 있으면 `org_site/cases.json`만 커밋한다.
    커밋 메시지: `사건현황 YYYY-MM-DD 반영 (신규 N · 갱신 M)`. `git push origin HEAD:main` (충돌 시 pull --rebase 후 다시).
-   - 올리면 워크플로 '조직도·사건현황 공개 사이트'가 자동으로 미리보기 배포와 텔레그램 승인 요청을 한다.
+   - 올리면 워크플로 '조직도·사건현황 데이터 알림'이 검사 후 텔레그램으로 바뀐 사건을 알린다.
    - 3분쯤 뒤 `gh api "repos/hoon3961-dev/news-alert/actions/workflows/org-site.yml/runs?per_page=1"`로 success인지 확인한다.
    - 바뀐 것이 없으면 커밋하지 않고, 워크플로를 수동 실행해 '바뀐 사건 없음' 알림만 가게 한다:
      `gh api -X POST repos/hoon3961-dev/news-alert/actions/workflows/org-site.yml/dispatches -f ref=main`
@@ -46,6 +47,7 @@
 ## 하지 않는 것
 
 - 기사 본문을 저장소에 올리지 않는다(`/tmp/org_input.json`은 커밋 금지).
-- `org_site/src/`(조직도 원본)·`site_state.json`·`prod_cases.json`은 고치지 않는다.
-- Netlify에 직접 배포하지 않는다. 운영 반영은 계장님 승인 버튼으로만.
+- 조직도 원본(base.html·build_public.py)은 계장님 PC에만 있다. 저장소에 올리지 않는다.
+- `cases_patch.py`·`check_site.py`는 PC 실행 파일이 받아 쓰므로 함부로 고치지 않는다.
+- Netlify에 배포하지 않는다. 배포는 계장님이 PC에서 실행할 때만.
 - 사건을 지우지 않는다(잘못 넣은 것이 확인되면 지우고 보고에 이유를 적는다).
