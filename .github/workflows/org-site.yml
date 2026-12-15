@@ -1,0 +1,78 @@
+name: 조직도·사건현황 공개 사이트
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "org_site/cases.json"
+      - "org_site/src/**"
+      - "org_site/cases_patch.py"
+  schedule:
+    - cron: "*/10 * * * *"        # 텔레그램 승인 버튼 확인(대기 중인 요청이 있을 때만 작업)
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "바뀐 사건이 없어도 미리보기 배포·승인 요청 보내기"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: org-site
+  cancel-in-progress: false
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: 할 일 정하기
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            if python3 -c "import json,sys;sys.exit(0 if json.load(open('org_site/site_state.json')).get('pending') else 1)"; then echo "mode=poll" >> $GITHUB_OUTPUT; else echo "mode=skip" >> $GITHUB_OUTPUT; fi
+          else
+            echo "mode=preview" >> $GITHUB_OUTPUT
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.mode.outputs.mode != 'skip'
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        if: steps.mode.outputs.mode == 'preview'
+        with:
+          node-version: "22"
+      - name: 실행
+        if: steps.mode.outputs.mode != 'skip'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          FORCE: ${{ inputs.force }}
+          NOTIFY_NO_CHANGE: "true"
+        run: |
+          pip install -q requests
+          python org_site/deploy_flow.py ${{ steps.mode.outputs.mode }}
+      - name: 배포 기록 저장
+        if: steps.mode.outputs.mode != 'skip' && always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          mkdir -p "$RUNNER_TEMP/o"
+          for f in site_state.json prod_cases.json pending_cases.json; do [ -f org_site/$f ] && cp org_site/$f "$RUNNER_TEMP/o/"; done
+          for i in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            cp "$RUNNER_TEMP"/o/*.json org_site/ 2>/dev/null || true
+            for f in site_state.json prod_cases.json pending_cases.json; do [ -f org_site/$f ] && git add org_site/$f; done
+            git diff --cached --quiet && exit 0
+            git commit -m "조직도 사이트 배포 기록 [skip ci]"
+            git push origin HEAD:main && exit 0
+            sleep $((i * 3))
+          done
+          exit 1

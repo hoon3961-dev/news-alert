@@ -1,0 +1,30 @@
+<!-- ===== PWA 추가: 설치 버튼·서비스 워커 (조직도 내용과 무관) ===== -->
+<style>
+  #pwaInstallBtn{position:fixed;left:12px;bottom:12px;z-index:10000;display:none;
+    align-items:center;gap:6px;padding:10px 14px;border:0;border-radius:22px;
+    background:#12213a;color:#fff;font:600 14px "Noto Sans KR","Malgun Gothic",sans-serif;
+    box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}
+  #pwaInstallBtn.show{display:inline-flex}
+</style>
+<button id="pwaInstallBtn" type="button" aria-label="홈 화면에 앱 설치하기">홈 화면에 앱 설치하기</button>
+<script>
+(function(){
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('sw.js').catch(function(e){ console.warn('SW 등록 실패', e); });
+    });
+  }
+  var deferred = null, btn = document.getElementById('pwaInstallBtn');
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault(); deferred = e; btn.classList.add('show');
+  });
+  btn.addEventListener('click', function(){
+    if(!deferred) return;
+    btn.classList.remove('show');
+    deferred.prompt();
+    deferred.userChoice.finally(function(){ deferred = null; });
+  });
+  window.addEventListener('appinstalled', function(){ btn.classList.remove('show'); deferred = null; });
+})();
+</script>
+<!-- ===== PWA 추가 끝 ===== -->
