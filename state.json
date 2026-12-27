@@ -145,7 +145,7 @@
   }
  ],
  "last_digest": "2026-12-27T13:00:39.439240+09:00",
- "last_run": "2026-12-27T16:20:40.783934+09:00",
+ "last_run": "2026-12-27T16:30:34.182152+09:00",
  "recent": [
   [
    "군익범피, 범죄피해자 심리회복 및 생활물품 지원",
@@ -326,6 +326,10 @@
   [
    "전 여친 성폭행·감금·공갈·스토킹 30대…4000만원 합의에 집유",
    "2026-12-27T16:00:36.722296+09:00"
+  ],
+  [
+   "중수청, 국가 핵심 기반 겨냥 해킹 사건 내사·수사 착수",
+   "2026-12-27T16:30:34.182152+09:00"
   ]
  ],
  "dropped": [
@@ -1450,6 +1454,36 @@
    "수사·사법 단어 없음",
    "노컷뉴스",
    "'대법원장 탄핵 기각' 외치는 청소년들"
+  ],
+  [
+   "2026-12-27T16:30:34.182152+09:00",
+   "언론사 제외(inews24.com)",
+   "아이뉴스24",
+   "이재명 정부 첫 검찰총장 후보 28일 심사…초대 공소청 수장 누가 될까 - 아이뉴스24"
+  ],
+  [
+   "2026-12-27T16:30:34.182152+09:00",
+   "언론사 제외(vop.co.kr)",
+   "민중의소리",
+   "[하승수의 직격] 방정오 배임 사건, 공소청의 선택이 시험대에 올랐다 - 민중의소리"
+  ],
+  [
+   "2026-12-27T16:30:34.182152+09:00",
+   "언론사 제외(inews24.com)",
+   "inews24.com",
+   "이재명 정부 첫 검찰총장 후보 28일 심사…초대 공소청 수장 누가 될까"
+  ],
+  [
+   "2026-12-27T16:30:34.182152+09:00",
+   "중복(같은 사건, 핵심 낱말 겹침)",
+   "Chosunbiz",
+   "중수청, 공소청·법무부 등 5개 기관 해킹사건 수사 착수"
+  ],
+  [
+   "2026-12-27T16:30:34.182152+09:00",
+   "중복(같은 주소·비슷한 제목)",
+   "TV조선",
+   "'조석래 명예회장 사망' 의료진 추가 입건…29일 영장심의위"
   ]
  ],
  "audio_cut": "2026-12-25T16:48:43.739494+09:00",
@@ -2223,6 +2257,17 @@
    "group": null,
    "found": "2026-12-27T15:00:39.191429+09:00",
    "body": "공소청 ‘G7 24/7’ 공조망 활용 서울 중구 중대범죄수사청. 연합뉴스 중대범죄수사청이 법무부·공소청 등 국가핵심기반시설을 겨냥한 해킹 사건 관련 해외 인터넷주소(IP) 접속 기록에 대한 동결을 요청하는 등 본격적인 수사에 나섰다. 27일 서울신문 취재를 종합하면 서울중수청 첨단수사국(국장 김동율)은 법무부·공소청·한국예탁결제원·한국산업은행·한국거래소 등 5개 기관 해킹 사건에 대한 수사에 착수했다. 이들 기관 모두 재난안전법상 국가핵심기반시설로 분류돼 관련 해킹 사건은 중수청의 수사 대상(중대범죄)에 포함된다. 서울중수청은 가장 먼저 해외 인터넷 사업자가 보유한 IP 접속 기록 등에 대한 동결을 요청했다. 일정 기간이 지나면 관련 기록이 삭제돼 범행 경로를 추적하거나, 피의자 신원을 특정하기 어려울 수 있기 때문이다. 특히 서울중수청은 이 과정에서 공소청의 ‘G7 24/7 네트워크’를 활용했다. 해당 네트워크는 각국 수사기관이 24시간 해외 전자증거 보전을 긴급히 요청하고 받을 수 있도록 만들어진 사이버범죄 국제 공조체계다. 통상적인 국제 형사사법 공조 절차를 따를 경우 상당한 시간이 걸리는 만큼 증거 보존 등 시급한 조치를 우선 진행하는 방식이다. 중수청이 아직 자체 국제공조 체계를 갖추지 못한 만큼 공소청과의 협업을 통해 증거 수집에 나선 것으로 풀이된다. 국내에서는 공소청이 G7 24/7 네트워크를, 경찰이 인터폴을 통한 국제공조를 담당하고 있다. 이번 수사가 중수청의 사이버범죄 수사력을 가늠할 시험대가 될 전망이다. 중수청은 그간 해킹 수사에 소극적이라는 평가를 받았다. 지난 10월 경찰이 통보한 금융권 인공지능(AI) 해킹 사건에서도 “경찰 수사가 상당 부분 진행됐고 국제공조도 이뤄지고 있다”며 수사 불개시 결정을 내린 바 있다. 서울중수청 관계자는 “한국인터넷진흥원, 국정원 등 관계 기관과 협업하는 등 수사에 필요한 조치들을 진행하고 있다”고 말했다. 세줄 요약 - 법무부 등 5개 기관 해킹 수사 착수 - 해외 IP 접속 기록 동결 요청 - 공소청 네트워크로 증거 보전 추진 Copyright ⓒ 서울신문 All rights reserved. 무단 전재-재배포, AI 학습 및 활용 금지 [ 내안의 AI 본성 분석 : UNMASK ] \"기사를 읽는 동안 깨어난 당신의 숨겨진 페르소나를 AI가 스캔합니다.\" Q. 기사를 끝까지 읽으셨나요? 이제 AI 퀴즈로 기사의 핵심 내용을 점검해보세요. 중대범죄수사청이 해킹 사건 수사에서 활용한 국제 공조체계는?",
+   "jsc": true
+  },
+  {
+   "url": "http://mbn.mk.co.kr/pages/news/newsView.php?category=mbn00009&news_seq_no=5238488",
+   "title": "중수청, 국가 핵심 기반 겨냥 해킹 사건 내사·수사 착수",
+   "press": "매일경제",
+   "pub": "2026-12-27T16:22:00+09:00",
+   "summary": "</noscript> <!-- End Google Tag Manager (noscript) --> <a href=\"#container\" title=\"본문 바로가기\" class=\"skip\">본문 바로가기</a>…",
+   "group": null,
+   "found": "2026-12-27T16:30:34.182152+09:00",
+   "body": "</noscript> <!-- End Google Tag Manager (noscript) --> <a href=\"#container\" title=\"본문 바로가기\" class=\"skip\">본문 바로가기</a> <div id=\"wrap\"> <!-- GNB메뉴 --> <!-- fix header 추가 --> <div class=\"fix_h_box\" style=\"display: none;\"> <div class=\"box_in\"> <span class=\"logo\"> <a href=\"//www.mbn.co.kr/\"> <img src=\"//img.mbn.co.kr/newmbn/news_2020/logo_fix_mbn.jpg\"> </a> </span> <span class=\"art_tit\">중수청, 국가 핵심 기반 겨냥 해킹 사건 내사·수사 착수</span> <ul class=\"sns\"> <li><img onclick=\"snsShare('facebook', '%EC%A4%91%EC%88%98%EC%B2%AD%2C+%EA%B5%AD%EA%B0%80+%ED%95%B5%EC%8B%AC+%EA%B8%B0%EB%B0%98+%EA%B2%A8%EB%83%A5+%ED%95%B4%ED%82%B9+%EC%82%AC%EA%B1%B4+%EB%82%B4%EC%82%AC%C2%B7%EC%88%98%EC%82%AC+%EC%B0%A9%EC%88%98', 'https://www.mbn.co.kr/news/society/5238488');\" src=\"https://img.mbn.co.kr/newmbn/news_2020/im_fix_f.jpg\" alt=\"페이스북 공유하기\" style=\"cursor:pointer;\" /></li><li><img onclick=\"snsShare('twitter', '%EC%A4%91%EC%88%98%EC%B2%AD%2C+%EA%B5%AD%EA%B0%80+%ED%95%B5%EC%8B%AC+%EA%B8%B0%EB%B0%98+%EA%B2%A8%EB%83%A5+%ED%95%B4%ED%82%B9+%EC%82%AC%EA%B1%B4+%EB%82%B4%EC%82%AC%C2%B7%EC%88%98%EC%82%AC+%EC%B0%A9%EC%88%98', 'https://www.mbn.co.kr/news/society/5238488');\" src=\"https://img.mbn.co.kr/newmbn/news_2020/im_fix_t.jpg\" alt=\"트위터 공유하기\" style=\"cursor:pointer;\" /></li> <li><img style=\"cursor: pointer;\" onclick=\"javascript:katalkShare();\" alt=\"카카오톡 공유하기\" src=\"//img.mbn.co.kr/newmbn/news_2020/im_fix_kt.jpg\"></li> <li class=\"last\"> <a href=\"javascript:void(0)\"> <img src=\"//img.mbn.co.kr/newmbn/news_2020/im_fix_s.jpg\" alt=\"기사공유\" class=\"share_img\" id=\"share_email\"> </a> </li> </ul> </div> </div> <script> jQuery(document).ready(function(){ var fixed = false; var Downbar = jQuery('.gnb_depth').offset().top; // 탑바 노출 위치(좌표) function headerFixed() { var scrolltopbar = jQuery(this).scrollTop(); var bar = parseInt($('.fix_h_box').css('top').replace('px', '')); var docHeight = jQuery(document).height(); var windowHeight = jQuery(window).height(); if (fixed == false) { if (scrolltopbar >= Downbar) { if (bar < 0) { fixed = true; $('.fix_h_box').css('display',''); $('.fix_h_box').animate({'top' : '+=120'}, function() { fixed = false; }); } } else { if (bar >= 0) { fixed = true; $('.fix_h_box').animate({'top' : '-=120'}, function() { fixed = false; }); } } } } function throttle(callback, timeout){ var waiting = false; return function(e){ if(waiting) return; waiting = setTimeout(function() { callback.call(this, e); waiting = false; }, timeout); } } var throttledHeaderFixed = throttle(headerFixed, 50); document.addEvent",
    "jsc": true
   }
  ],
